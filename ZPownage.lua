@@ -79,6 +79,7 @@ end
 local function _zpProcessAchievementQueue()
     if _zp_isAchievementBeingDisplayed then
         C_Timer.After(_zp_const_waitForAchievementToCompleteInSeconds, function() _zpProcessAchievementQueue() end)
+        return
     end
 
     if ZPownage_GetTablelength(ZPownage_table_achievement_queue) == 0 then return end
@@ -176,7 +177,8 @@ local function _zpProcessConsecutiveKill(timeElapsedInSecondsForCurrentKill)
         -- inside the multi kill timeout to be considered by the multi kill processing.
         -- Example: If the player gets a double kill, and a second or two later gets a triple kill (which is inside our multi kill timeout),
         -- we want to announce/display the achievement for the triple kill instead of the double kill.
-        C_Timer.After(_zp_const_waitForAchievementToCompleteInSeconds + 0.1, function() _zpProcessMultiKill(_zp_numberOfConsecutiveMultiKills) end)
+        local currentMultiKills = _zp_numberOfConsecutiveMultiKills
+        C_Timer.After(_zp_const_waitForAchievementToCompleteInSeconds + 0.1, function() _zpProcessMultiKill(currentMultiKills) end)
 
     end
 end
@@ -238,7 +240,7 @@ local function _zpProcessCombatLogEvent(...)
     ]]
 
     -- Using this for testing purposes. I want to see when this param is available.
-    if _zp_isDebugMode and canaccessvalue(attackerGUID) and attackerGUID == _zp_playerGUID then
+    if _zp_isDebugMode and canaccessvalue and canaccessvalue(attackerGUID) and attackerGUID == _zp_playerGUID then
             ZPownage_SendMessageToConsole("Player GUID: " .. tostring(attackerGUID) .. " got the kill!")
     end
 
@@ -351,3 +353,4 @@ _zpSetFrameEventScript()
 -- Register and our main events with our event frame.
 _zp_frame_event:RegisterEvent("PLAYER_ENTERING_WORLD")
 _zp_frame_event:RegisterEvent("PLAYER_LEAVING_WORLD")
+_zp_frame_event:RegisterEvent("PLAYER_ENTERING_BATTLEGROUND")

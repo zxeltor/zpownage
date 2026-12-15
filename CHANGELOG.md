@@ -1,5 +1,12 @@
 #### ZPownage Versions
 
+#### v2.0.4
+* Fixed SavedVariables initialization typo for Arena/Battleground only mode.
+* Fixed achievement queue overlap when multiple achievements trigger back-to-back.
+* Fixed multi-kill timer so higher multi-kills properly supersede lower ones.
+* Registered `PLAYER_ENTERING_BATTLEGROUND` so "Prepare for Battle!" triggers on battleground entry.
+* Synced settings UI checkbox when toggling `/zp pvp` and added defensive `canaccessvalue` check.
+
 #### v2.0.3
 Updating for WOW patch v12.0.1. No code changes.
 

@@ -156,7 +156,6 @@ function ZPownage_CreatePlayerConfigSettingsUI(_zpAddAchievementToQueue, _zpRese
     _zp_myCheckButtonBragEmote:SetChecked(ZPownage_table_playersettings.bragEmote)
     _G[_zp_myCheckButtonBragEmote:GetName().."Text"]:SetText("Emote")
     _zp_myCheckButtonBragEmote:SetScript("OnClick", function(self, button, down) 
-        _zp_myCheckButtonBragEmote:GetChecked()
         ZPownage_table_playersettings.bragEmote = _zp_myCheckButtonBragEmote:GetChecked()
     end)
 

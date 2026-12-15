@@ -2,7 +2,7 @@
 ## Title: ZPownage
 ## Notes: Announce and display party multi-kill and killing spree achievements. Based on Unreal Tournament rules (a few) and announcer sounds.
 ## Author: Todd Taylor
-## Version: 2.0.3
+## Version: 2.0.4
 ## URL: www.github.com/zxeltor/zpownage
 
 ## SavedVariablesPerCharacter: ZPownage_table_playersettings

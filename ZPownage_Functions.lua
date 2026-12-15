@@ -8,7 +8,7 @@ function ZPownage_InitializeSavedVariables()
     end
 
     if ZPownage_table_playersettings.isProcessPlayerKillsOnly == nil then
-        ZPownage_table_playersettings.genreType = true
+        ZPownage_table_playersettings.isProcessPlayerKillsOnly = true
     end
 
     if ZPownage_table_playersettings.genreType == nil then
@@ -99,6 +99,10 @@ function ZPownage_TogglePlayerOnlyKillFlag()
     else
         ZPownage_table_playersettings.isProcessPlayerKillsOnly = true
         ZPownage_SendMessageToConsole("Arena/Battleground only kill mode is ENABLED")
+    end
+
+    if _zp_myCheckButtonPvpOnly then
+        _zp_myCheckButtonPvpOnly:SetChecked(ZPownage_table_playersettings.isProcessPlayerKillsOnly)
     end
 end
 
