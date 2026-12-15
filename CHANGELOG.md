@@ -1,6 +1,7 @@
 #### ZPownage Versions
 
-#### v2.0.4
+#### v2.0.4-forever
+* Initial release for World of Warcraft: Forever (Interface 16001).
 * Fixed SavedVariables initialization typo for Arena/Battleground only mode.
 * Fixed achievement queue overlap when multiple achievements trigger back-to-back.
 * Fixed multi-kill timer so higher multi-kills properly supersede lower ones.

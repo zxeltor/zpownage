@@ -66,7 +66,7 @@ function ZPownage_CreatePlayerConfigSettingsUI(_zpAddAchievementToQueue, _zpRese
     local _zp_panel = CreateFrame( "Frame", "_zp_panel", UIParent);
      -- Register in the Interface Addon Options GUI
     -- Set the name for the Category for the Options Panel
-    _zp_panel.name = "ZPownage";
+    _zp_panel.name = "ZPownage-Forever";
 
     local _zp_panel_title_fontStringMessageBackground = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessageBackground", "OVERLAY", "GameFontNormal")
     _zp_panel_title_fontStringMessageBackground:SetTextHeight(36)
