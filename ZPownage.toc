@@ -2,13 +2,18 @@
 ## Title: ZPownage-Forever
 ## Notes: Announce and display party multi-kill and killing spree achievements. Based on Unreal Tournament rules (a few) and announcer sounds.
 ## Author: Todd Taylor
-## Version: 2.0.4-forever
+## Version: 3.0.0-forever
+## IconTexture: Interface\AddOns\ZPownage\Media\ZPownage_Icon.tga
 ## URL: www.github.com/zxeltor/zpownage
 
+## SavedVariables: ZPownage_AccountSettings
 ## SavedVariablesPerCharacter: ZPownage_table_playersettings
 
 ZPownage_VarsTypesAndTables.lua
+ZPownage_SoundPacks.lua
 ZPownage_Frames.lua
 ZPownage_Functions.lua
+ZPownage_WhatsNew.lua
+ZPownage_SettingsUI.lua
 
 ZPownage.lua

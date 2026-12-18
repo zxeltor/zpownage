@@ -1,5 +1,17 @@
 #### ZPownage Versions
 
+#### v3.0.0-forever
+* Added a new standalone, movable, tabbed Settings window (`/zp`) with a live sound and banner previewer.
+* Added a "What's New" update popup for returning users on major releases, with an option to open Settings or disable future update popups (`/zp whatsnew`).
+* Added account-wide settings (`ZPownage_AccountSettings`) with an optional per-character override profile.
+* Added animated, tier-colored achievement banners with customizable font size, display duration, draggable positioning (`/zp move`), and an audio channel selector (`Master`, `SFX`, `Dialog`, `Ambience`).
+* Added an optional movable Mini Streak HUD (`/zp hud`) displaying current streak, personal best, and a multi-kill countdown bar.
+* Added personal records and session stats tracking (`/zp stats`) with "NEW PERSONAL BEST!" banners.
+* Added granular content filters (Battlegrounds, Arenas, Dungeons/Delves, Raids, Open World) and per-event announcement toggles.
+* Added configurable multi-kill window duration (2s–8s) and a toggle for preserving streaks across zone changes and `/reload`.
+* Refactored sound packs into a pluggable registry (`ZPownage_SoundPacks.lua`) and migrated internal globals into the private addon namespace.
+* Fixed multi-kill brag counts showing `"1 kills"`, aligned the multi-kill debounce timer with the multi-kill window, fixed swapped Ultra Kill and Monster Kill tiers, and raised banner frame strata so it renders above other UI elements.
+
 #### v2.0.4-forever
 * Initial release for World of Warcraft: Forever (Interface 16001).
 * Fixed SavedVariables initialization typo for Arena/Battleground only mode.

@@ -1,243 +1,550 @@
----- Define various UI frames used by this addon.
--- This frame is used to process events fired off by the game. It's never displayed to the user.
+local _, ns = ...
 
-ZPownage_Settings_UPanel_ID = 0;
+---- Define in-game UI frames used by this addon (event listener frame and achievement banner).
 
-function ZPownage_CreateEventFrame()
+function ns.GetBaseFontPath()
+    local fontPath = GameFontNormal and GameFontNormal:GetFont()
+    return fontPath or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+end
+
+local function _zpSetScaleBounds(anim, fromX, fromY, toX, toY)
+    if anim.SetScaleFrom then
+        anim:SetScaleFrom(fromX, fromY)
+        anim:SetScaleTo(toX, toY)
+    else
+        anim:SetFromScale(fromX, fromY)
+        anim:SetToScale(toX, toY)
+    end
+end
+
+function ns.CreateEventFrame()
     local _zp_frame_event = CreateFrame("Frame", "_zpEventFrame")
     _zp_frame_event:Hide()
     return _zp_frame_event
 end
 
-function ZPownage_CreateAchievementFrame()
-   -- The achievement frame. It's used to flash achievement messages to the screen.
-    local _zp_frame_achievementMessage = CreateFrame("Frame", "_zpAchievementFrame", UIParent)
-    _zp_frame_achievementMessage:SetFrameStrata("BACKGROUND")
-    _zp_frame_achievementMessage:SetWidth(256)
-    _zp_frame_achievementMessage:SetHeight(64)
-    _zp_frame_achievementMessage:SetPoint("CENTER", 0, 250)
-    
-    -- Adding 4 background font strings (offset from the main font srting) using the same text as the main font string. This provide a background/border effect.
-    local _zp_frame_message_fontStringMessageBackground = _zp_frame_achievementMessage:CreateFontString("_zp_frame_message_fontStringMessageBackground", "OVERLAY", "GameFontNormal")
-    _zp_frame_message_fontStringMessageBackground:SetTextHeight(36)
-    _zp_frame_message_fontStringMessageBackground:SetTextColor(0, 0, 0, 1)
-    _zp_frame_message_fontStringMessageBackground:SetPoint("CENTER", 3, 3)
-    
-    local _zp_frame_message_fontStringMessageBackground2 = _zp_frame_achievementMessage:CreateFontString("_zp_frame_message_fontStringMessageBackground2", "OVERLAY", "GameFontNormal")
-    _zp_frame_message_fontStringMessageBackground2:SetTextHeight(36)
-    _zp_frame_message_fontStringMessageBackground2:SetTextColor(0, 0, 0, 1)
-    _zp_frame_message_fontStringMessageBackground2:SetPoint("CENTER", 3, -3)
-    
-    local _zp_frame_message_fontStringMessageBackground3 = _zp_frame_achievementMessage:CreateFontString("_zp_frame_message_fontStringMessageBackground3", "OVERLAY", "GameFontNormal")
-    _zp_frame_message_fontStringMessageBackground3:SetTextHeight(36)
-    _zp_frame_message_fontStringMessageBackground3:SetTextColor(0, 0, 0, 1)
-    _zp_frame_message_fontStringMessageBackground3:SetPoint("CENTER", -3, 3)
-    
-    local _zp_frame_message_fontStringMessageBackground4 = _zp_frame_achievementMessage:CreateFontString("_zp_frame_message_fontStringMessageBackground4", "OVERLAY", "GameFontNormal")
-    _zp_frame_message_fontStringMessageBackground4:SetTextHeight(36)
-    _zp_frame_message_fontStringMessageBackground4:SetTextColor(0, 0, 0, 1)
-    _zp_frame_message_fontStringMessageBackground4:SetPoint("CENTER", -3, -3)
-    
-    -- The main font string to display our achievement text
-    local _zp_frame_message_fontStringMessage = _zp_frame_achievementMessage:CreateFontString("_zp_frame_message_fontStringMessage", "OVERLAY", "GameFontNormal")
-    _zp_frame_message_fontStringMessage:SetTextHeight(36)
-    _zp_frame_message_fontStringMessage:SetTextColor(0, 1, 0, 1)
-    _zp_frame_message_fontStringMessage:SetPoint("CENTER", 0, 0)
-    _zp_frame_message_fontStringMessage:SetText("ZPownage Achievement Message")
-    _zp_frame_achievementMessage:Hide()
+function ns.CreateAchievementFrame()
+    -- The achievement frame. It's used to display animated achievement banners on the screen.
+    local frame = CreateFrame("Frame", "_zpAchievementFrame", UIParent, "BackdropTemplate")
+    frame:SetFrameStrata("HIGH")
+    frame:SetSize(460, 72)
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 250)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:EnableMouse(false)
 
-    return _zp_frame_achievementMessage,
-        function(message)
-            _zp_frame_message_fontStringMessageBackground:SetText(message)
-            _zp_frame_message_fontStringMessageBackground2:SetText(message)
-            _zp_frame_message_fontStringMessageBackground3:SetText(message)
-            _zp_frame_message_fontStringMessageBackground4:SetText(message)
-            _zp_frame_message_fontStringMessage:SetText(message)
-        end
-end
+    local dragBackdrop = {
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 14,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    }
 
-local _zp_isAddonSettingsFrameAdded = false
+    -- Main achievement banner text using native THICKOUTLINE + drop shadow
+    local fontString = frame:CreateFontString("_zp_frame_message_fontStringMessage", "OVERLAY")
+    local fontPath = ns.GetBaseFontPath()
+    fontString:SetFont(fontPath, ns.DEFAULT_BANNER_SETTINGS.bannerFontSize, "THICKOUTLINE")
+    fontString:SetShadowOffset(2, -2)
+    fontString:SetShadowColor(0, 0, 0, 0.9)
+    fontString:SetTextColor(0.20, 1.00, 0.20, 1)
+    fontString:SetPoint("CENTER", 0, 0)
+    fontString:SetText("ZPownage Achievement Message")
 
--- Function used to add addon settings for Zpownage in the Blizzard addon UI (Interface/Addons)
-function ZPownage_CreatePlayerConfigSettingsUI(_zpAddAchievementToQueue, _zpResetPlayer)
+    -- Optional gold subtext below the main banner (e.g. "NEW PERSONAL BEST!")
+    local subtextFontString = frame:CreateFontString("_zp_frame_message_subtext", "OVERLAY")
+    subtextFontString:SetFont(fontPath, math.max(12, math.floor(ns.DEFAULT_BANNER_SETTINGS.bannerFontSize * 0.45)), "THICKOUTLINE")
+    subtextFontString:SetShadowOffset(1, -1)
+    subtextFontString:SetShadowColor(0, 0, 0, 0.9)
+    subtextFontString:SetTextColor(1.00, 0.84, 0.00, 1)
+    subtextFontString:SetPoint("TOP", fontString, "BOTTOM", 0, -4)
+    subtextFontString:SetText("")
+    subtextFontString:Hide()
 
-    if _zp_isAddonSettingsFrameAdded then return end
+    -- Subtle drag-mode hint text (visible only while banner is unlocked)
+    local dragHint = frame:CreateFontString("_zp_frame_message_dragHint", "OVERLAY", "GameFontHighlightSmall")
+    dragHint:SetPoint("TOP", frame, "BOTTOM", 0, -2)
+    dragHint:SetText("Drag to reposition banner (Lock in Settings or /zp move)")
+    dragHint:Hide()
 
-    local _zp_panel = CreateFrame( "Frame", "_zp_panel", UIParent);
-     -- Register in the Interface Addon Options GUI
-    -- Set the name for the Category for the Options Panel
-    _zp_panel.name = "ZPownage-Forever";
+    -- Banner animation: punchy scale-in pop -> settle -> hold -> smooth fade-out
+    local animGroup = frame:CreateAnimationGroup()
 
-    local _zp_panel_title_fontStringMessageBackground = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessageBackground", "OVERLAY", "GameFontNormal")
-    _zp_panel_title_fontStringMessageBackground:SetTextHeight(36)
-    _zp_panel_title_fontStringMessageBackground:SetTextColor(0, 0, 0, 1)
-    _zp_panel_title_fontStringMessageBackground:SetPoint("TOP", 3, -17)
-    _zp_panel_title_fontStringMessageBackground:SetText("ZPownage")
+    local scaleIn = animGroup:CreateAnimation("Scale")
+    scaleIn:SetOrder(1)
+    scaleIn:SetDuration(0.18)
+    scaleIn:SetOrigin("CENTER", 0, 0)
+    _zpSetScaleBounds(scaleIn, 0.35, 0.35, 1.15, 1.15)
+    scaleIn:SetSmoothing("OUT")
 
-    local _zp_panel_title_fontStringMessageBackground2 = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessageBackground2", "OVERLAY", "GameFontNormal")
-    _zp_panel_title_fontStringMessageBackground2:SetTextHeight(36)
-    _zp_panel_title_fontStringMessageBackground2:SetTextColor(0, 0, 0, 1)
-    _zp_panel_title_fontStringMessageBackground2:SetPoint("TOP", 3, -23)
-    _zp_panel_title_fontStringMessageBackground2:SetText("ZPownage")
+    local fadeIn = animGroup:CreateAnimation("Alpha")
+    fadeIn:SetOrder(1)
+    fadeIn:SetDuration(0.18)
+    fadeIn:SetFromAlpha(0)
+    fadeIn:SetToAlpha(1)
+    fadeIn:SetSmoothing("OUT")
 
-    local _zp_panel_title_fontStringMessageBackground3 = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessageBackground3", "OVERLAY", "GameFontNormal")
-    _zp_panel_title_fontStringMessageBackground3:SetTextHeight(36)
-    _zp_panel_title_fontStringMessageBackground3:SetTextColor(0, 0, 0, 1)
-    _zp_panel_title_fontStringMessageBackground3:SetPoint("TOP", -3, -17)
-    _zp_panel_title_fontStringMessageBackground3:SetText("ZPownage")
+    local scaleSettle = animGroup:CreateAnimation("Scale")
+    scaleSettle:SetOrder(2)
+    scaleSettle:SetDuration(0.12)
+    scaleSettle:SetOrigin("CENTER", 0, 0)
+    _zpSetScaleBounds(scaleSettle, 1.15, 1.15, 1.0, 1.0)
+    scaleSettle:SetSmoothing("IN_OUT")
 
-    local _zp_panel_title_fontStringMessageBackground4 = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessageBackground4", "OVERLAY", "GameFontNormal")
-    _zp_panel_title_fontStringMessageBackground4:SetTextHeight(36)
-    _zp_panel_title_fontStringMessageBackground4:SetTextColor(0, 0, 0, 1)
-    _zp_panel_title_fontStringMessageBackground4:SetPoint("TOP", -3, -23)
-    _zp_panel_title_fontStringMessageBackground4:SetText("ZPownage")
+    local fadeOut = animGroup:CreateAnimation("Alpha")
+    fadeOut:SetOrder(3)
+    fadeOut:SetStartDelay(2.25)
+    fadeOut:SetDuration(0.45)
+    fadeOut:SetFromAlpha(1)
+    fadeOut:SetToAlpha(0)
+    fadeOut:SetSmoothing("IN")
 
-    local _zp_panel_title_fontStringMessage = _zp_panel:CreateFontString("_zp_panel_title_fontStringMessage", "OVERLAY", "GameFontNormal")
-    _zp_panel_title_fontStringMessage:SetTextHeight(36)
-    _zp_panel_title_fontStringMessage:SetTextColor(0, 1, 0, 1)
-    _zp_panel_title_fontStringMessage:SetPoint("TOP", 0, -20)
-    _zp_panel_title_fontStringMessage:SetText("ZPownage")
+    local isUnlocked = false
+    local isDisplaying = false
+    local onAnimFinishedCallback = nil
 
-    local _zp_myCheckButtonPvpOnly = CreateFrame("CheckButton", "_zp_myCheckButtonPvpOnly", _zp_panel, "UICheckButtonTemplate")
-    _zp_myCheckButtonPvpOnly:SetPoint("TOPLEFT", 10, -50)
-    _zp_myCheckButtonPvpOnly:SetChecked(ZPownage_table_playersettings.isProcessPlayerKillsOnly)
-    _G[_zp_myCheckButtonPvpOnly:GetName().."Text"]:SetText("Enable Battleground/Arena Only Mode")
-    _zp_myCheckButtonPvpOnly:SetScript("OnClick", function(self, button, down)
-        ZPownage_TogglePlayerOnlyKillFlag()
-    end)
-
-    local _zp_myButtonReset = CreateFrame("Button", "_zp_myButtonReset", _zp_panel, "UIPanelButtonTemplate")
-    _zp_myButtonReset:SetPoint("TOPLEFT", 10, -80)
-    _zp_myButtonReset:SetSize(80, 34)
-    _zp_myButtonReset:SetText("Reset Kills")
-    _zp_myButtonReset:SetScript("OnClick", function(self, button, down) _zpResetPlayer() end)
-
-    local _zp_myButtonTest = CreateFrame("Button", "_zp_myButtonTest", _zp_panel, "UIPanelButtonTemplate")
-    _zp_myButtonTest:SetPoint("TOPLEFT", 120, -80)
-    _zp_myButtonTest:SetSize(50, 34)
-    _zp_myButtonTest:SetText("Test")
-    _zp_myButtonTest:SetScript("OnClick", function(self, button, down) _zpAddAchievementToQueue(ZPownage_ACHIEVEMENT_TYPE.DOUBLE) end)
-
-    local _zp_panel_fontString_audioGenreLabel = _zp_panel:CreateFontString("_zp_panel_fontString_audioGenreLabel", "OVERLAY", "GameTooltipText")
-    _zp_panel_fontString_audioGenreLabel:SetPoint("TOPLEFT", 315, -92)
-    if ZPownage_table_playersettings.genreType == ZPownage_ACHIEVEMENT_GENRE_TYPE.UT then
-        _zp_panel_fontString_audioGenreLabel:SetText("Unreal Tournament")
-    elseif ZPownage_table_playersettings.genreType == ZPownage_ACHIEVEMENT_GENRE_TYPE.DUKE then
-        _zp_panel_fontString_audioGenreLabel:SetText("Duke Nukem")
+    local function applyFontSize(size)
+        local clampedSize = math.max(18, math.min(72, tonumber(size) or ns.DEFAULT_BANNER_SETTINGS.bannerFontSize))
+        local baseFont = ns.GetBaseFontPath()
+        fontString:SetFont(baseFont, clampedSize, "THICKOUTLINE")
+        subtextFontString:SetFont(baseFont, math.max(12, math.floor(clampedSize * 0.45)), "THICKOUTLINE")
+        frame:SetHeight(math.max(64, clampedSize + 28))
+        frame:SetWidth(math.max(420, clampedSize * 12))
     end
 
-    local _zp_myButtonSwitchGenre = CreateFrame("Button", "_zp_myButtonSwitchGenre", _zp_panel, "UIPanelButtonTemplate")
-    _zp_myButtonSwitchGenre:SetPoint("TOPLEFT", 200, -80)
-    _zp_myButtonSwitchGenre:SetSize(100, 34)
-    _zp_myButtonSwitchGenre:SetText("Switch Audio")
-    _zp_myButtonSwitchGenre:SetScript("OnClick", function(self, button, down)
-        if ZPownage_table_playersettings.genreType == ZPownage_ACHIEVEMENT_GENRE_TYPE.UT then
-            ZPownage_table_playersettings.genreType = ZPownage_ACHIEVEMENT_GENRE_TYPE.DUKE
-            _zp_panel_fontString_audioGenreLabel:SetText("Duke Nukem")
+    local function applyPosition()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        local pos = (settings and settings.bannerPosition)
+            or ns.DEFAULT_BANNER_SETTINGS.bannerPosition
+        frame:ClearAllPoints()
+        frame:SetPoint(pos.point or "CENTER", UIParent, pos.relativePoint or "CENTER", pos.x or 0, pos.y or 250)
+    end
+
+    local function applySettings()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        local fontSize = (settings and settings.bannerFontSize)
+            or ns.DEFAULT_BANNER_SETTINGS.bannerFontSize
+        applyFontSize(fontSize)
+        applyPosition()
+    end
+
+    local function setUnlocked(unlock)
+        isUnlocked = unlock and true or false
+        frame:EnableMouse(isUnlocked)
+        if isUnlocked then
+            isDisplaying = false
+            onAnimFinishedCallback = nil
+            if animGroup:IsPlaying() then
+                animGroup:Stop()
+            end
+            frame:SetBackdrop(dragBackdrop)
+            frame:SetBackdropColor(0, 0, 0, 0.55)
+            frame:SetBackdropBorderColor(0.20, 1.00, 0.20, 0.9)
+            dragHint:Show()
+            subtextFontString:Hide()
+            fontString:SetText("ZPOWNAGE BANNER")
+            fontString:SetTextColor(0.20, 1.00, 0.20, 1)
+            frame:SetAlpha(1)
+            frame:Show()
         else
-            ZPownage_table_playersettings.genreType = ZPownage_ACHIEVEMENT_GENRE_TYPE.UT
-            _zp_panel_fontString_audioGenreLabel:SetText("Unreal Tournament")
+            frame:SetBackdrop(nil)
+            dragHint:Hide()
+            if not animGroup:IsPlaying() then
+                frame:Hide()
+            end
         end
-        _zpAddAchievementToQueue(ZPownage_ACHIEVEMENT_TYPE.KILLSPREE)
+    end
+
+    local function resetPosition()
+        local defaultPos = ns.DEFAULT_BANNER_SETTINGS.bannerPosition
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.bannerPosition = {
+                point = defaultPos.point,
+                relativePoint = defaultPos.relativePoint,
+                x = defaultPos.x,
+                y = defaultPos.y
+            }
+        end
+        applyPosition()
+    end
+
+    local function showBanner(message, color, duration, onFinished, subtext)
+        if animGroup:IsPlaying() then
+            animGroup:Stop()
+        end
+
+        isDisplaying = true
+        onAnimFinishedCallback = onFinished
+
+        fontString:SetText(message)
+        if color then
+            fontString:SetTextColor(color.r, color.g, color.b, 1)
+        else
+            fontString:SetTextColor(0.20, 1.00, 0.20, 1)
+        end
+
+        if subtext and subtext ~= "" then
+            subtextFontString:SetText(subtext)
+            subtextFontString:Show()
+        else
+            subtextFontString:SetText("")
+            subtextFontString:Hide()
+        end
+
+        local totalDuration = math.max(1.0, tonumber(duration) or ns.DEFAULT_BANNER_SETTINGS.bannerDuration)
+        local introAndOutro = 0.18 + 0.12 + 0.45
+        local holdDuration = math.max(0.2, totalDuration - introAndOutro)
+        fadeOut:SetStartDelay(holdDuration)
+
+        frame:SetAlpha(1)
+        frame:Show()
+        animGroup:Play()
+    end
+
+    local function hideBanner()
+        isDisplaying = false
+        onAnimFinishedCallback = nil
+        if animGroup:IsPlaying() then
+            animGroup:Stop()
+        end
+        subtextFontString:Hide()
+        if isUnlocked then
+            frame:SetAlpha(1)
+            frame:Show()
+        else
+            frame:Hide()
+        end
+    end
+
+    animGroup:SetScript("OnFinished", function()
+        isDisplaying = false
+        if isUnlocked then
+            frame:SetAlpha(1)
+            frame:Show()
+        else
+            frame:Hide()
+        end
+
+        local cb = onAnimFinishedCallback
+        onAnimFinishedCallback = nil
+        if cb then
+            cb()
+        end
     end)
 
-    -- Bragging panel
-
-    local _zp_frame_bragpanel = CreateFrame( "Frame", "_zp_frame_bragpanel", _zp_panel, "InsetFrameTemplate");
-    _zp_frame_bragpanel:SetPoint("TOPLEFT", 10, -140)
-    _zp_frame_bragpanel:SetSize(100, 40)
-
-    local _zp_panel_bragpanel_title_fontString = _zp_frame_bragpanel:CreateFontString("_zp_panel_bragpanel_title_fontString", "OVERLAY", "GameFontNormal")
-    _zp_panel_bragpanel_title_fontString:SetPoint("TOPLEFT", 2, 14)
-    _zp_panel_bragpanel_title_fontString:SetText("Auto-Brag: (Multi-Kills only)")
-
-    local _zp_myCheckButtonBragEmote = CreateFrame("CheckButton", "_zp_myCheckButtonBragEmote", _zp_frame_bragpanel, "UICheckButtonTemplate")
-    _zp_myCheckButtonBragEmote:SetPoint("TOPLEFT", 10, -4)
-    _zp_myCheckButtonBragEmote:SetChecked(ZPownage_table_playersettings.bragEmote)
-    _G[_zp_myCheckButtonBragEmote:GetName().."Text"]:SetText("Emote")
-    _zp_myCheckButtonBragEmote:SetScript("OnClick", function(self, button, down) 
-        ZPownage_table_playersettings.bragEmote = _zp_myCheckButtonBragEmote:GetChecked()
+    frame:SetScript("OnDragStart", function(self)
+        if isUnlocked then
+            self:StartMoving()
+        end
     end)
 
-    -- Usage panel
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relativePoint, x, y = self:GetPoint()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.bannerPosition = {
+                point = point or "CENTER",
+                relativePoint = relativePoint or "CENTER",
+                x = math.floor((x or 0) + 0.5),
+                y = math.floor((y or 0) + 0.5)
+            }
+        end
+    end)
 
-    local _zp_frame_usage_panel = CreateFrame( "Frame", "_zp_frame_usage_panel", _zp_panel, "InsetFrameTemplate");
-    _zp_frame_usage_panel:SetPoint("TOPLEFT", 10, -205)
-    _zp_frame_usage_panel:SetSize(550, 80)
+    frame:Hide()
 
-    local _zp_frame_usage_panel_rightcolumn = CreateFrame( "Frame", "_zp_frame_usage_panel_rightcolumn", _zp_frame_usage_panel);
-    _zp_frame_usage_panel_rightcolumn:SetPoint("TOPLEFT", 80, 0)
-    _zp_frame_usage_panel_rightcolumn:SetSize(520, 80)
+    local bannerController = {
+        frame = frame,
+        show = showBanner,
+        hide = hideBanner,
+        isDisplaying = function() return isDisplaying end,
+        applySettings = applySettings,
+        setFontSize = applyFontSize,
+        setUnlocked = setUnlocked,
+        isUnlocked = function() return isUnlocked end,
+        resetPosition = resetPosition
+    }
 
-    local _zp_panel_usagepanel_title_fontString = _zp_frame_usage_panel:CreateFontString("_zp_panel_usagepanel_title_fontString", "OVERLAY", "GameFontNormal")
-    _zp_panel_usagepanel_title_fontString:SetPoint("TOPLEFT", 2, 14)
-    _zp_panel_usagepanel_title_fontString:SetText("Slash Commands:")
+    return frame, bannerController
+end
 
-    local _zp_panel_usage_fontStringLineReset = _zp_frame_usage_panel:CreateFontString("_zp_panel_usage_fontStringLineReset", "OVERLAY", "GameFontNormal")
-    _zp_panel_usage_fontStringLineReset:SetPoint("TOPLEFT", 10, -10)
-    _zp_panel_usage_fontStringLineReset:SetText('/zp reset')
-    local _zp_panel_usage_fontStringLinePvp = _zp_frame_usage_panel:CreateFontString("_zp_panel_usage_fontStringLinePvp", "OVERLAY", "GameFontNormal")
-    _zp_panel_usage_fontStringLinePvp:SetPoint("TOPLEFT", 10, -25)
-    _zp_panel_usage_fontStringLinePvp:SetText('/zp pvp')
-    local _zp_panel_usage_fontStringLineTest = _zp_frame_usage_panel:CreateFontString("_zp_panel_usage_fontStringLineTest", "OVERLAY", "GameFontNormal")
-    _zp_panel_usage_fontStringLineTest:SetPoint("TOPLEFT", 10, -40)
-    _zp_panel_usage_fontStringLineTest:SetText('/zp test')
-    local _zp_panel_usage_fontStringLineUi = _zp_frame_usage_panel:CreateFontString("_zp_panel_usage_fontStringLineUi", "OVERLAY", "GameFontNormal")
-    _zp_panel_usage_fontStringLineUi:SetPoint("TOPLEFT", 10, -55)
-    _zp_panel_usage_fontStringLineUi:SetText('/zp')
+local function _zpGetStreakColorHex(streak)
+    if streak >= 30 then
+        return "|cffff1a59" -- Blazing Crimson (Wicked Sick)
+    elseif streak >= 25 then
+        return "|cffff380d" -- Orange-Red (Godlike)
+    elseif streak >= 20 then
+        return "|cffff7300" -- Vivid Orange (Unstoppable)
+    elseif streak >= 10 then
+        return "|cffffd700" -- Gold (Rampage / Dominating)
+    elseif streak >= 1 then
+        return "|cff33ff33" -- Bright Green (Active Streak)
+    end
+    return "|cffffffff" -- White (0)
+end
 
-    local _zp_panel_usage_fontStringLineResetDetails = _zp_frame_usage_panel_rightcolumn:CreateFontString("_zp_panel_usage_fontStringLineResetDetails", "OVERLAY", "GameTooltipText")
-    _zp_panel_usage_fontStringLineResetDetails:SetPoint("TOPLEFT", 0, -10)
-    _zp_panel_usage_fontStringLineResetDetails:SetText('"Reset kill count."')
-    local _zp_panel_usage_fontStringLinePvpDetails = _zp_frame_usage_panel_rightcolumn:CreateFontString("_zp_panel_usage_fontStringLinePvpDetails", "OVERLAY", "GameTooltipText")
-    _zp_panel_usage_fontStringLinePvpDetails:SetPoint("TOPLEFT", 0, -25)
-    _zp_panel_usage_fontStringLinePvpDetails:SetText('"Toggle Arena/Battleground only kill mode. If disabled, it tracks all kills."')
-    local _zp_panel_usage_fontStringLineTestDetails = _zp_frame_usage_panel_rightcolumn:CreateFontString("_zp_panel_usage_fontStringLineTestDetails", "OVERLAY", "GameTooltipText")
-    _zp_panel_usage_fontStringLineTestDetails:SetPoint("TOPLEFT", 0, -40)
-    _zp_panel_usage_fontStringLineTestDetails:SetText('"Test achievement display and audio playback."')
-    local _zp_panel_usage_fontStringLineUiDetails = _zp_frame_usage_panel_rightcolumn:CreateFontString("_zp_panel_usage_fontStringLineUiDetails", "OVERLAY", "GameTooltipText")
-    _zp_panel_usage_fontStringLineUiDetails:SetPoint("TOPLEFT", 0, -55)
-    _zp_panel_usage_fontStringLineUiDetails:SetText('"Show addon settings UI and usage."')
+local function _zpGetNowSeconds()
+    if GetTimePreciseSec then
+        return GetTimePreciseSec()
+    end
+    return GetTime()
+end
 
-    -- Notes panel
+function ns.CreateStreakHudFrame()
+    local frame = CreateFrame("Frame", "_zpStreakHudFrame", UIParent, "BackdropTemplate")
+    frame:SetFrameStrata("MEDIUM")
+    frame:SetSize(200, 30)
+    frame:SetPoint(
+        ns.DEFAULT_HUD_SETTINGS.hudPosition.point,
+        UIParent,
+        ns.DEFAULT_HUD_SETTINGS.hudPosition.relativePoint,
+        ns.DEFAULT_HUD_SETTINGS.hudPosition.x,
+        ns.DEFAULT_HUD_SETTINGS.hudPosition.y
+    )
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:EnableMouse(true)
 
-    local _zp_frame_notes_panel = CreateFrame( "Frame", "_zp_frame_notes_panel", _zp_panel, "InsetFrameTemplate");
-    _zp_frame_notes_panel:SetPoint("TOPLEFT", 10, -315)
-    _zp_frame_notes_panel:SetSize(550, 100)
+    local hudBackdrop = {
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 10,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    }
+    frame:SetBackdrop(hudBackdrop)
+    frame:SetBackdropColor(0.06, 0.06, 0.09, 0.85)
+    frame:SetBackdropBorderColor(0.32, 0.32, 0.38, 0.90)
 
-    local _zp_frame_notes_panel_rightcolumn = CreateFrame( "Frame", "_zp_frame_notes_panel_rightcolumn", _zp_frame_notes_panel);
-    _zp_frame_notes_panel_rightcolumn:SetPoint("TOPLEFT", 80, 0)
-    _zp_frame_notes_panel_rightcolumn:SetSize(520, 90)
+    local icon = frame:CreateTexture("_zpStreakHudIcon", "ARTWORK")
+    icon:SetSize(18, 18)
+    icon:SetPoint("LEFT", frame, "LEFT", 7, 1)
+    icon:SetTexture(ns.ADDON_ICON_PATH)
 
-    local _zp_frame_notes_panel_title_fontString = _zp_frame_notes_panel:CreateFontString("_zp_frame_notes_panel_title_fontString", "OVERLAY", "GameFontNormal")
-    _zp_frame_notes_panel_title_fontString:SetPoint("TOPLEFT", 2, 14)
-    _zp_frame_notes_panel_title_fontString:SetText("Notes:")
+    local text = frame:CreateFontString("_zpStreakHudText", "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    text:SetJustifyH("LEFT")
 
-    local _zp_panel_notes_fontStringLine1 = _zp_frame_notes_panel:CreateFontString("_zp_panel_notes_fontStringLine1", "OVERLAY", "GameTooltipText")
-    _zp_panel_notes_fontStringLine1:SetPoint("TOPLEFT", 10, -10)
-    _zp_panel_notes_fontStringLine1:SetText('World of Warcraft: Midnight (v12.+) has brought about several changes to this addon.')
-    
-    local _zp_panel_notes_fontStringLine2 = _zp_frame_notes_panel:CreateFontString("_zp_panel_notes_fontStringLine2", "OVERLAY", "GameTooltipText")
-    _zp_panel_notes_fontStringLine2:SetPoint("TOPLEFT", 10, -30)
-    _zp_panel_notes_fontStringLine2:SetText('Due to new combat restrictions placed on the WOW API, this addon can no longer track')
+    -- Subtle countdown bar along the bottom inner edge for the active multi-kill window
+    local barTrack = frame:CreateTexture(nil, "ARTWORK")
+    barTrack:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 4, 3)
+    barTrack:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 3)
+    barTrack:SetHeight(3)
+    barTrack:SetColorTexture(1, 1, 1, 0.08)
+    barTrack:Hide()
 
-    local _zp_panel_notes_fontStringLine3 = _zp_frame_notes_panel:CreateFontString("_zp_panel_notes_fontStringLine3", "OVERLAY", "GameTooltipText")
-    _zp_panel_notes_fontStringLine3:SetPoint("TOPLEFT", 10, -45)
-    _zp_panel_notes_fontStringLine3:SetText('kills by individual players, or send messages in chat channels during combat. For the')
-    
-    local _zp_panel_notes_fontStringLine4 = _zp_frame_notes_panel:CreateFontString("_zp_panel_notes_fontStringLine4", "OVERLAY", "GameTooltipText")
-    _zp_panel_notes_fontStringLine4:SetPoint("TOPLEFT", 10, -60)
-    _zp_panel_notes_fontStringLine4:SetText('time being, bragging is limited to emotes, and kills are tracked at the party level.')
+    local countdownBar = CreateFrame("StatusBar", "_zpStreakHudCountdownBar", frame)
+    countdownBar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 4, 3)
+    countdownBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 3)
+    countdownBar:SetHeight(3)
+    countdownBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+    countdownBar:SetMinMaxValues(0, 1)
+    countdownBar:SetValue(0)
+    countdownBar:SetStatusBarColor(0.20, 1.00, 0.20, 0.90)
+    countdownBar:Hide()
 
-    local _zp_panel_notes_fontStringLine5 = _zp_frame_notes_panel:CreateFontString("_zp_panel_notes_fontStringLine5", "OVERLAY", "GameTooltipText")
-    _zp_panel_notes_fontStringLine5:SetPoint("TOPLEFT", 10, -80)
-    _zp_panel_notes_fontStringLine5:SetText('--Zxeltor')
-    
-    -- Add the panel to the Blizzard Interface/Addons UI
+    local isEnabled = false
+    local isLocked = false
+    local isHovered = false
+    local currentStreakValue = 0
+    local bestSpreeValue = 0
+    local timerEndTime = 0
+    local timerDuration = 0
 
-    local category = Settings.RegisterCanvasLayoutCategory(_zp_panel, _zp_panel.name);
-    ZPownage_Settings_UPanel_ID = category.ID;
-    Settings.RegisterAddOnCategory(category);
+    local function updateBorderColor()
+        if timerEndTime > 0 then
+            frame:SetBackdropBorderColor(1.00, 0.72, 0.15, 0.95)
+        elseif isHovered and not isLocked then
+            frame:SetBackdropBorderColor(0.25, 0.85, 0.25, 0.95)
+        else
+            frame:SetBackdropBorderColor(0.32, 0.32, 0.38, 0.90)
+        end
+    end
 
-    _zp_isAddonSettingsFrameAdded = true
+    local function updateDisplay(streak, best)
+        if streak ~= nil then
+            currentStreakValue = math.max(0, math.floor(tonumber(streak) or 0))
+        end
+        if best ~= nil then
+            bestSpreeValue = math.max(0, math.floor(tonumber(best) or 0))
+        end
+
+        local streakColor = _zpGetStreakColorHex(currentStreakValue)
+        text:SetText(
+            "|cffaaaaaaStreak:|r " .. streakColor .. currentStreakValue .. "|r" ..
+            "  |cff555566" .. "||" .. "|r  " ..
+            "|cffaaaaaaBest:|r |cffffd700" .. bestSpreeValue .. "|r"
+        )
+
+        local stringWidth = text:GetStringWidth() or 0
+        frame:SetWidth(math.max(200, math.ceil(stringWidth) + 42))
+    end
+
+    local function clearMultiKillTimer()
+        timerEndTime = 0
+        timerDuration = 0
+        frame:SetScript("OnUpdate", nil)
+        countdownBar:SetValue(0)
+        countdownBar:Hide()
+        barTrack:Hide()
+        updateBorderColor()
+    end
+
+    local function onCountdownUpdate()
+        local remaining = timerEndTime - _zpGetNowSeconds()
+        if remaining <= 0 or timerDuration <= 0 then
+            clearMultiKillTimer()
+            return
+        end
+
+        local progress = remaining / timerDuration
+        countdownBar:SetValue(progress)
+
+        if progress > 0.5 then
+            countdownBar:SetStatusBarColor(0.20, 1.00, 0.20, 0.92)
+        elseif progress > 0.25 then
+            countdownBar:SetStatusBarColor(1.00, 0.80, 0.05, 0.92)
+        else
+            countdownBar:SetStatusBarColor(1.00, 0.25, 0.10, 0.95)
+        end
+    end
+
+    local function startMultiKillTimer(durationSeconds)
+        local duration = tonumber(durationSeconds) or ns.DEFAULT_TRACKING_SETTINGS.multiKillWindow
+        if duration <= 0 then
+            clearMultiKillTimer()
+            return
+        end
+
+        timerDuration = duration
+        timerEndTime = _zpGetNowSeconds() + duration
+        countdownBar:SetMinMaxValues(0, 1)
+        countdownBar:SetValue(1)
+        countdownBar:SetStatusBarColor(0.20, 1.00, 0.20, 0.92)
+        barTrack:Show()
+        countdownBar:Show()
+        updateBorderColor()
+        frame:SetScript("OnUpdate", onCountdownUpdate)
+    end
+
+    local function applyPosition()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        local pos = (settings and settings.hudPosition)
+            or ns.DEFAULT_HUD_SETTINGS.hudPosition
+        frame:ClearAllPoints()
+        frame:SetPoint(pos.point or "CENTER", UIParent, pos.relativePoint or "CENTER", pos.x or 0, pos.y or 180)
+    end
+
+    local function applySettings()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        isEnabled = (settings and settings.hudEnabled == true) or false
+        isLocked = (settings and settings.hudLocked == true) or false
+
+        applyPosition()
+        frame:EnableMouse(not isLocked)
+        if isLocked then
+            isHovered = false
+        end
+        updateBorderColor()
+
+        if isEnabled then
+            frame:Show()
+        else
+            frame:Hide()
+        end
+    end
+
+    local function setEnabled(enabled)
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.hudEnabled = enabled and true or false
+        end
+        applySettings()
+    end
+
+    local function setLocked(locked)
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.hudLocked = locked and true or false
+        end
+        applySettings()
+    end
+
+    local function resetPosition()
+        local defaultPos = ns.DEFAULT_HUD_SETTINGS.hudPosition
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.hudPosition = {
+                point = defaultPos.point,
+                relativePoint = defaultPos.relativePoint,
+                x = defaultPos.x,
+                y = defaultPos.y
+            }
+        end
+        applyPosition()
+    end
+
+    frame:SetScript("OnDragStart", function(self)
+        if not isLocked then
+            self:StartMoving()
+        end
+    end)
+
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relativePoint, x, y = self:GetPoint()
+        local settings = ns.GetSettings and ns.GetSettings() or nil
+        if settings then
+            settings.hudPosition = {
+                point = point or "CENTER",
+                relativePoint = relativePoint or "CENTER",
+                x = math.floor((x or 0) + 0.5),
+                y = math.floor((y or 0) + 0.5)
+            }
+        end
+    end)
+
+    frame:SetScript("OnEnter", function(self)
+        if isLocked then return end
+        isHovered = true
+        updateBorderColor()
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("ZPownage Streak HUD", 0.20, 1.00, 0.20)
+            GameTooltip:AddLine("Drag to move. Lock in Display settings or /zp hud lock.", 0.85, 0.85, 0.88, true)
+            GameTooltip:Show()
+        end
+    end)
+
+    frame:SetScript("OnLeave", function()
+        isHovered = false
+        updateBorderColor()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+
+    updateDisplay(0, 0)
+    frame:Hide()
+
+    local hudController = {
+        frame = frame,
+        update = updateDisplay,
+        startMultiKillTimer = startMultiKillTimer,
+        clearMultiKillTimer = clearMultiKillTimer,
+        applySettings = applySettings,
+        setEnabled = setEnabled,
+        setLocked = setLocked,
+        isEnabled = function() return isEnabled end,
+        isLocked = function() return isLocked end,
+        resetPosition = resetPosition
+    }
+
+    return frame, hudController
 end
