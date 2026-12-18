@@ -1,28 +1,32 @@
 # ZPownage [![GitHub release (latest by date)](https://img.shields.io/github/v/release/zxeltor/zpownage)](https://github.com/zxeltor/zpownage/releases/latest)
-A World of Warcraft addon which tracks party kills, and awards the player with Unreal Tournament style achievements.
+A World of Warcraft addon which tracks party kills and awards the player with Unreal Tournament style achievements.
 
 ![ZPownageLogo](/Screenshots/BoomkinDance_400x400.png?v17-10-2021)
 
-## Overview 
-This addon tracks party kills, and awards the player with Unreal Tournament style achievements.  Achievements for multi-kills and killing sprees are displayed to the user as a flash of text in the middle of the screen, along with audio playback of the Unreal Tournament Announcer.
+## Overview
+This addon tracks party kills and awards the player with Unreal Tournament style achievements. Multi-kills, killing sprees, and special combat events are displayed as animated, tier-colored banners on screen, accompanied by audio playback from the Unreal Tournament Announcer or Duke Nukem one-liners. It also includes an optional Mini Streak HUD, personal records & session stats tracking, granular content/event filters, and a standalone tabbed Settings window.
 
-__Note:__ This addon is for fun only. This has no affect on your official in game statistics tracked by Blizzard.
+__Note:__ This addon is for fun only. This has no effect on your official in-game statistics tracked by Blizzard.
 
 ## Versions
-- v2.0.0: Initial commit for WOW Midnight (c12.+). Midnight has brought about several changes to this addon. Due to new API combat restrictions, this addon can no longer track kills by player, or send messages in chat channels. For the time being, bragging is limited to emotes, and kills are tracked at the party level.
+- __v3.0.0:__ Major overhaul! Added a standalone movable, tabbed Settings window (`/zp`) with a live sound and banner previewer, account-wide settings with optional per-character overrides, animated & draggable tier-colored banners, an audio output channel selector (`Master`, `SFX`, `Dialog`, `Ambience`), an optional Mini Streak HUD (`/zp hud`), personal records & session stats (`/zp stats`) with "NEW PERSONAL BEST!" banners, granular content & event filters, configurable multi-kill window (2s–8s), optional zone-change streak persistence, a "What's New" update popup for returning users, and several bug fixes.
+- __v2.0.0:__ Initial commit for WoW Midnight (`12.x`). Due to new API combat restrictions, this addon can no longer track kills by individual player or send messages in chat channels during combat. For the time being, bragging is limited to emotes, and kills are tracked at the party level.
 
-## Details 
-The addon tracks the number of units killed by the players party. When certain consecutive kill achievements are reached, a message is displayed to the screen, along with an audio file playback from the Unreal Tournament Announcer.
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
-The consecutive kill count is reset when you enter a new zone, or player death occurs. This puts you back at the bottom of the achievement list.
+## Details
+The addon tracks the number of units killed by the player's party. When consecutive kill achievements are reached, an animated tier-colored banner is displayed on screen along with audio playback from your chosen announcer voice pack.
+
+By default, the consecutive kill count resets when you enter a new zone or when your character dies. You can optionally disable zone-change resets in Settings to preserve your streak across zone changes and `/reload`.
 
 __Note(s):__
-* If you attack a unit, then leave combat with the unit before they die, you won't get credit for the kill.
+* If you attack a unit and leave combat before it dies, you won't get credit for the kill.
+* By default, tracking is enabled for Battlegrounds and Arenas; Dungeons/Delves, Raids, and Open World can be enabled individually in Settings (or toggled with `/zp pvp`).
 
-## Kill Scoring 
+## Kill Scoring
 
 ### Killing Sprees
-Awards for every 5th kill without dying
+Awarded for every 5th kill without dying. Breaking your all-time record also displays a __NEW PERSONAL BEST!__ banner subtext.
 
 * Killing Spree - 5 kills
 * Rampage - 10 kills
@@ -32,7 +36,7 @@ Awards for every 5th kill without dying
 * Wicked Sick - 30+ kills
 
 ### Multiple Kills
-Awards for building up chains of kills in quick succession (4 seconds apart or less)
+Awarded for chaining kills in quick succession (4 seconds apart by default; configurable from 2s to 8s in Settings).
 
 * Double Kill - 2 kills
 * Multi Kill - 3 kills
@@ -42,38 +46,64 @@ Awards for building up chains of kills in quick succession (4 seconds apart or l
 * Ludicrous Kill - 7 kills
 * HOLY S**T - 8+ kills
 
+### Special Events
+* First Blood - First kill of a life/streak
+* Prepare for Battle - Entering a Battleground
+* Player Death (POWNED!) - When your character dies
 
 ## Settings
-The WOW Interface AddOn UI has a section for ZPownage settings.
+Type `/zp` (or `/zpownage`) anytime to open the standalone, movable, tabbed Settings window. You can also launch it from the WoW Options -> AddOns -> ZPownage panel.
 
-![ZPownageConfigSettings](Screenshots/ConfigUi.jpg?v17-10-2021)
-
-* __Enable Arena/Battleground Only Kill Mode__ - You can set the addon to only track kills in arena or battlegrounds.
-* __Reset Kills__ - This resets consecutive kills and achievements.
-* __Test__ - Test the display and audio playback of a kill achievement.
-* __Switch Audio__ - This let's you switch between Unreal Tournament Announcer achievements and Duke Nukem one-liners.
-* __Brag Channels__ - You have the option of sending achievements using emotes.
-* __Slash Commands__ - Just displaying command options from the console.
+* __General__
+  * __Content Filters__ - Independently enable or disable tracking in Battlegrounds, Arenas, Dungeons / Delves, Raids, and Open World.
+  * __Event Announcements__ - Individually toggle First Blood, Multi-Kills, Killing Sprees, Player Death (POWNED!), and Prepare for Battle (BG).
+  * __Kill & Streak Tracking__ - Configure the multi-kill window (2s–8s) and choose whether streaks reset on zone changes or persist across zone changes and `/reload`.
+  * __Quick Actions__ - Reset current kill count or run a quick test announcement.
+  * __Auto-Brag (Multi-Kills Only)__ - Optionally announce multi-kills using emotes.
+  * __Settings Profile__ - Preferences are shared account-wide by default, with an optional per-character override toggle.
+  * __What's New & Updates__ - Re-open the "What's New" highlights dialog or opt out of future update popups.
+* __Audio__
+  * __Announcer Voice Pack__ - Switch between the Unreal Tournament Announcer and Duke Nukem one-liners.
+  * __Sound Output Channel__ - Choose which WoW audio channel plays announcements (`Master`, `SFX`, `Dialog`, or `Ambience`).
+* __Display__
+  * __Achievement Banner__ - Customize banner font size and display duration, unlock/drag the banner to any screen position (`/zp move`), or reset it to default.
+  * __Mini Streak HUD__ - Enable a compact, movable HUD (`/zp hud`) showing your current streak, personal best, and a live multi-kill countdown bar. Lock it to make it click-through.
+  * __Preview Achievement__ - Test any specific achievement's banner animation and sound pack audio live.
+* __Stats__
+  * View your current life streak alongside Session and All-Time personal records (Highest Killing Spree, Highest Multi-Kill, Total Kills, First Bloods, Godlikes, and Deaths), print stats to chat, or reset session / all-time stats.
+* __Info__
+  * In-game slash command reference and WoW Midnight API compatibility notes.
 
 ## Audio Playback
-Audio playback occurs with each achievement notification. To hear the audio playback you need to have Sound Effects enabled in WOW Sound settings.
+Audio playback occurs with each enabled achievement notification. By default, announcements play through the __SFX__ (Sound Effects) channel, which requires Sound Effects to be enabled in WoW Sound settings. You can change the output channel (`Master`, `SFX`, `Dialog`, or `Ambience`) in the __Audio__ tab of `/zp`.
 
 ![WowAudioSettings](Screenshots/AudioSettings.jpg?v17-10-2021)
 
-You can test audio playback by clicking the Test button in the ZPownage settings UI above, or by using the Slash Command: "/zp test"
+You can test audio playback from the __Display__ tab's Preview Achievement section, the __General__ tab's Test button, or by running `/zp test`.
 
 ## Slash Commands
-* /zp reset "Reset kill count."
-* /zp pvp   "Toggle Arena/Battleground ONLY kill mode."
-* /zp test  "Test achievement display and audio playback."
-* /zp       "Show addon settings UI and usage."
+Both `/zp` and `/zpownage` are supported:
+
+* `/zp` - Open or close the ZPownage Settings window.
+* `/zp reset` - Reset your current kill streak counter.
+* `/zp pvp` - Toggle between PvP Only (Battlegrounds/Arenas) and All Content filters.
+* `/zp test` - Test achievement banner display and audio playback.
+* `/zp move` - Unlock or lock the achievement banner for dragging.
+* `/zp hud` - Toggle the compact Mini Streak HUD on or off.
+* `/zp hud lock` - Lock or unlock the Mini Streak HUD position (click-through when locked).
+* `/zp hud reset` - Reset the Mini Streak HUD back to its default position.
+* `/zp stats` - Print session stats and all-time personal records to chat.
+* `/zp stats reset` - Clear all-time personal records.
+* `/zp stats reset session` - Clear stats for the current session.
+* `/zp whatsnew` - Show the "What's New" feature release popup.
+* `/zp debug` - Toggle debug logging in chat.
 
 ## Download and Installation
 ### Repositories
-Zpownage has been uploaded to the following repositories:
-* CurseForge https://www.curseforge.com/wow/addons/zpownage/files
+ZPownage has been uploaded to the following repositories:
+* CurseForge: https://www.curseforge.com/wow/addons/zpownage/files
 ### Manual Install
-If you download the AddOn directly from a repository. Unzip the downloaded archive, and place the folder "ZPownage" and it's contents inside your World of Warcraft addons folder. You'll need to restart World of Warcraft to see the the addon.
+If you download the AddOn directly from a repository, unzip the downloaded archive and place the folder `ZPownage` and its contents inside your World of Warcraft AddOns folder. You'll need to restart World of Warcraft to see the addon.
 ### AddOn Managers
 In theory, any AddOn manager that pulls AddOns from CurseForge or MOD DB should work.
-* Overwolf https://download.curseforge.com/
+* Overwolf / CurseForge App: https://download.curseforge.com/
