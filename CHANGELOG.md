@@ -1,5 +1,13 @@
 #### ZPownage Versions
 
+#### v3.1.0-forever
+* Added **Kill Type Filters** (`Player Kills (PvP)` and `Non-Player Kills (PvE)`) in the General settings tab to independently control which target types are tracked and announced.
+* Separated **PvP and PvE tracking & stats**: streaks, multi-kills, session stats, all-time personal records, `"NEW PVP BEST!"` / `"NEW PVE BEST!"` banner callouts, and `/reload` streak persistence are now tracked independently for Player (PvP) and Non-Player (PvE) kills.
+* Added **Player (PvP)** and **Non-Player (PvE)** category tabs and per-category reset/chat actions to the **Stats** tab, and expanded `/zp stats`, `/zp stats reset`, and `/zp stats reset session` to accept optional `pvp` or `pve` arguments.
+* Added **Boss Kill** announcements (`BOSS SLAIN!` banner with boss encounter name subtext via `ENCOUNTER_END`), complete with Unreal Tournament and Duke Nukem audio, a dedicated toggle in **Event Announcements**, and a preview option in the **Display** tab. Boss Kills fire independently of the Non-Player Kills filter.
+* Added optional **pet killing blow tracking** (`Credit pet killing blows` toggle in Kill & Streak Tracking) using a `UNIT_DIED` + pet target fallback with `PARTY_KILL` deduplication for classes like Hunter and Warlock.
+* Updated the **Mini Streak HUD** to show a `PvP` or `PvE` category prefix and added right-click support (when unlocked) to open the Settings window.
+
 #### v3.0.0-forever
 * Added a new standalone, movable, tabbed Settings window (`/zp`) with a live sound and banner previewer.
 * Added a "What's New" update popup for returning users on major releases, with an option to open Settings or disable future update popups (`/zp whatsnew`).

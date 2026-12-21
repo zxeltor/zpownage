@@ -61,6 +61,24 @@ local function _zpCopyContentFilters(filters, legacyPvpOnly)
     return copy
 end
 
+local function _zpCopyKillTypeFilters(filters)
+    local copy = {}
+    if type(filters) == "table" then
+        for filterKey, defaultValue in pairs(ns.DEFAULT_KILL_TYPE_FILTERS) do
+            if filters[filterKey] ~= nil then
+                copy[filterKey] = filters[filterKey] and true or false
+            else
+                copy[filterKey] = defaultValue
+            end
+        end
+    else
+        for filterKey, defaultValue in pairs(ns.DEFAULT_KILL_TYPE_FILTERS) do
+            copy[filterKey] = defaultValue
+        end
+    end
+    return copy
+end
+
 local function _zpCopyEventToggles(toggles)
     local copy = {}
     if type(toggles) == "table" then
@@ -84,6 +102,7 @@ local function _zpNormalizeSettingsTable(settings)
     -- Clean up legacy binary PvP-only flag after migration into contentFilters
     settings.isProcessPlayerKillsOnly = nil
 
+    settings.killTypeFilters = _zpCopyKillTypeFilters(settings.killTypeFilters)
     settings.eventToggles = _zpCopyEventToggles(settings.eventToggles)
 
     -- Migrate legacy numeric genreType (1 = UT, 2 = Duke) to string soundPack ID
@@ -139,6 +158,12 @@ local function _zpNormalizeSettingsTable(settings)
         settings.resetStreakOnZoneChange = settings.resetStreakOnZoneChange and true or false
     end
 
+    if settings.trackPetKills == nil then
+        settings.trackPetKills = ns.DEFAULT_TRACKING_SETTINGS.trackPetKills
+    else
+        settings.trackPetKills = settings.trackPetKills and true or false
+    end
+
     settings.bannerPosition = _zpCopyBannerPosition(settings.bannerPosition)
 
     if settings.hudEnabled == nil then
@@ -160,6 +185,7 @@ local function _zpCopySettingsValues(source, target)
     if type(source) ~= "table" or type(target) ~= "table" then return end
 
     target.contentFilters = _zpCopyContentFilters(source.contentFilters, source.isProcessPlayerKillsOnly)
+    target.killTypeFilters = _zpCopyKillTypeFilters(source.killTypeFilters)
     target.eventToggles = _zpCopyEventToggles(source.eventToggles)
     target.soundPack = source.soundPack
     if target.soundPack == nil and source.genreType ~= nil then
@@ -171,6 +197,7 @@ local function _zpCopySettingsValues(source, target)
     target.bannerDuration = source.bannerDuration
     target.multiKillWindow = source.multiKillWindow
     target.resetStreakOnZoneChange = source.resetStreakOnZoneChange
+    target.trackPetKills = source.trackPetKills
     target.bannerPosition = _zpCopyBannerPosition(source.bannerPosition)
     target.hudEnabled = source.hudEnabled
     target.hudLocked = source.hudLocked
@@ -200,6 +227,7 @@ function ns.InitializeSavedVariables()
     _zpNormalizeSettingsTable(ZPownage_AccountSettings)
     -- All-time personal records are always stored per character
     ZPownage_AccountSettings.stats = nil
+    ZPownage_AccountSettings.pvpStats = nil
 
     if ZPownage_AccountSettings.disableUpdatePopups == nil then
         ZPownage_AccountSettings.disableUpdatePopups = false
@@ -228,6 +256,7 @@ function ns.InitializeSavedVariables()
 
     _zpNormalizeSettingsTable(ZPownage_table_playersettings)
     ZPownage_table_playersettings.stats = _zpCopyStats(ZPownage_table_playersettings.stats)
+    ZPownage_table_playersettings.pvpStats = _zpCopyStats(ZPownage_table_playersettings.pvpStats)
 end
 
 function ns.IsUsingCharacterSettings()
@@ -323,9 +352,15 @@ function ns.CopyCharacterToAccountSettings()
 end
 
 ---- Personal records & session stats helpers
-function ns.GetAllTimeStats()
+function ns.GetAllTimeStats(category)
     if type(ZPownage_table_playersettings) ~= "table" then
         ns.InitializeSavedVariables()
+    end
+    if category == "pvp" then
+        if type(ZPownage_table_playersettings.pvpStats) ~= "table" then
+            ZPownage_table_playersettings.pvpStats = _zpCopyStats(nil)
+        end
+        return ZPownage_table_playersettings.pvpStats
     end
     if type(ZPownage_table_playersettings.stats) ~= "table" then
         ZPownage_table_playersettings.stats = _zpCopyStats(nil)
@@ -333,21 +368,27 @@ function ns.GetAllTimeStats()
     return ZPownage_table_playersettings.stats
 end
 
-function ns.GetSessionStats()
-    if type(ns.sessionStats) ~= "table" then
-        ns.sessionStats = {}
-    end
-    for statKey, defaultValue in pairs(ns.DEFAULT_STATS) do
-        if type(ns.sessionStats[statKey]) ~= "number" then
-            ns.sessionStats[statKey] = defaultValue
+function ns.GetSessionStats(category)
+    local target = (category == "pvp") and ns.pvpSessionStats or ns.sessionStats
+    if type(target) ~= "table" then
+        target = {}
+        if category == "pvp" then
+            ns.pvpSessionStats = target
+        else
+            ns.sessionStats = target
         end
     end
-    return ns.sessionStats
+    for statKey, defaultValue in pairs(ns.DEFAULT_STATS) do
+        if type(target[statKey]) ~= "number" then
+            target[statKey] = defaultValue
+        end
+    end
+    return target
 end
 
-function ns.RecordKillStat(currentSpreeCount)
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
+function ns.RecordKillStat(currentSpreeCount, category)
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
 
     session.totalKills = session.totalKills + 1
     allTime.totalKills = allTime.totalKills + 1
@@ -360,11 +401,11 @@ function ns.RecordKillStat(currentSpreeCount)
     end
 end
 
-function ns.RecordMultiKillStat(multiKillCount)
+function ns.RecordMultiKillStat(multiKillCount, category)
     if type(multiKillCount) ~= "number" or multiKillCount < 2 then return end
 
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
 
     if multiKillCount > session.highestMultiKill then
         session.highestMultiKill = multiKillCount
@@ -374,60 +415,89 @@ function ns.RecordMultiKillStat(multiKillCount)
     end
 end
 
-function ns.RecordFirstBloodStat()
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
+function ns.RecordFirstBloodStat(category)
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
 
     session.totalFirstBloods = session.totalFirstBloods + 1
     allTime.totalFirstBloods = allTime.totalFirstBloods + 1
 end
 
-function ns.RecordGodlikeStat()
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
+function ns.RecordGodlikeStat(category)
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
 
     session.totalGodlikes = session.totalGodlikes + 1
     allTime.totalGodlikes = allTime.totalGodlikes + 1
 end
 
-function ns.RecordDeathStat()
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
+function ns.RecordDeathStat(category)
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
 
     session.totalDeaths = session.totalDeaths + 1
     allTime.totalDeaths = allTime.totalDeaths + 1
 end
 
-function ns.ResetSessionStats()
-    local session = ns.GetSessionStats()
+local function _zpClearStatsTable(statsTable)
     for statKey, defaultValue in pairs(ns.DEFAULT_STATS) do
-        session[statKey] = defaultValue
+        statsTable[statKey] = defaultValue
     end
-    ns.SendMessageToConsole("Session stats have been reset.")
 end
 
-function ns.ResetAllTimeStats()
-    local allTime = ns.GetAllTimeStats()
-    for statKey, defaultValue in pairs(ns.DEFAULT_STATS) do
-        allTime[statKey] = defaultValue
+function ns.ResetSessionStats(category)
+    if category == "pvp" then
+        _zpClearStatsTable(ns.GetSessionStats("pvp"))
+        ns.SendMessageToConsole("Player (PvP) session stats have been reset.")
+    elseif category == "pve" then
+        _zpClearStatsTable(ns.GetSessionStats("pve"))
+        ns.SendMessageToConsole("Non-Player (PvE) session stats have been reset.")
+    else
+        _zpClearStatsTable(ns.GetSessionStats("pvp"))
+        _zpClearStatsTable(ns.GetSessionStats("pve"))
+        ns.SendMessageToConsole("All session stats (PvP & PvE) have been reset.")
     end
-    ns.SendMessageToConsole("All-time personal records have been reset.")
 end
 
-function ns.PrintStatsToConsole(currentStreak)
-    local session = ns.GetSessionStats()
-    local allTime = ns.GetAllTimeStats()
-    local streak = tonumber(currentStreak) or 0
+function ns.ResetAllTimeStats(category)
+    if category == "pvp" then
+        _zpClearStatsTable(ns.GetAllTimeStats("pvp"))
+        ns.SendMessageToConsole("Player (PvP) all-time personal records have been reset.")
+    elseif category == "pve" then
+        _zpClearStatsTable(ns.GetAllTimeStats("pve"))
+        ns.SendMessageToConsole("Non-Player (PvE) all-time personal records have been reset.")
+    else
+        _zpClearStatsTable(ns.GetAllTimeStats("pvp"))
+        _zpClearStatsTable(ns.GetAllTimeStats("pve"))
+        ns.SendMessageToConsole("All-time personal records (PvP & PvE) have been reset.")
+    end
+end
 
-    ns.SendMessageToConsole("|cff33ff33--- Personal Records & Session Stats ---|r")
-    ns.SendMessageToConsole("Current Streak: |cffffffff" .. streak .. "|r")
-    ns.SendMessageToConsole("Highest Spree: |cffffffff" .. session.highestSpree .. "|r (Session) / |cffffd700" .. allTime.highestSpree .. "|r (All-Time)")
-    ns.SendMessageToConsole("Highest Multi-Kill: |cffffffff" .. session.highestMultiKill .. "|r (Session) / |cffffd700" .. allTime.highestMultiKill .. "|r (All-Time)")
-    ns.SendMessageToConsole("Total Kills: |cffffffff" .. session.totalKills .. "|r (Session) / |cffffd700" .. allTime.totalKills .. "|r (All-Time)")
-    ns.SendMessageToConsole("First Bloods: |cffffffff" .. session.totalFirstBloods .. "|r (Session) / |cffffd700" .. allTime.totalFirstBloods .. "|r (All-Time)")
-    ns.SendMessageToConsole("Godlikes: |cffffffff" .. session.totalGodlikes .. "|r (Session) / |cffffd700" .. allTime.totalGodlikes .. "|r (All-Time)")
-    ns.SendMessageToConsole("Deaths: |cffffffff" .. session.totalDeaths .. "|r (Session) / |cffffd700" .. allTime.totalDeaths .. "|r (All-Time)")
-    ns.SendMessageToConsole("|cffaaaaaaTip: Use /zp stats reset to clear all-time records, or /zp stats reset session for this session.|r")
+local function _zpPrintCategoryStats(headerText, streak, category)
+    local session = ns.GetSessionStats(category)
+    local allTime = ns.GetAllTimeStats(category)
+    local currentStreak = tonumber(streak) or 0
+
+    ns.SendMessageToConsole(headerText)
+    ns.SendMessageToConsole("  Current Streak: |cffffffff" .. currentStreak .. "|r")
+    ns.SendMessageToConsole("  Highest Spree: |cffffffff" .. session.highestSpree .. "|r (Session) / |cffffd700" .. allTime.highestSpree .. "|r (All-Time)")
+    ns.SendMessageToConsole("  Highest Multi-Kill: |cffffffff" .. session.highestMultiKill .. "|r (Session) / |cffffd700" .. allTime.highestMultiKill .. "|r (All-Time)")
+    ns.SendMessageToConsole("  Total Kills: |cffffffff" .. session.totalKills .. "|r (Session) / |cffffd700" .. allTime.totalKills .. "|r (All-Time)")
+    ns.SendMessageToConsole("  First Bloods: |cffffffff" .. session.totalFirstBloods .. "|r (Session) / |cffffd700" .. allTime.totalFirstBloods .. "|r (All-Time)")
+    ns.SendMessageToConsole("  Godlikes: |cffffffff" .. session.totalGodlikes .. "|r (Session) / |cffffd700" .. allTime.totalGodlikes .. "|r (All-Time)")
+    ns.SendMessageToConsole("  Deaths: |cffffffff" .. session.totalDeaths .. "|r (Session) / |cffffd700" .. allTime.totalDeaths .. "|r (All-Time)")
+end
+
+function ns.PrintStatsToConsole(pvpStreak, pveStreak, filterCategory)
+    if filterCategory == "pvp" then
+        _zpPrintCategoryStats("|cff55bbff--- Player Kills (PvP) Stats ---|r", pvpStreak, "pvp")
+    elseif filterCategory == "pve" then
+        _zpPrintCategoryStats("|cff33ff33--- Non-Player Kills (PvE) Stats ---|r", pveStreak, "pve")
+    else
+        _zpPrintCategoryStats("|cff55bbff--- Player Kills (PvP) Stats ---|r", pvpStreak, "pvp")
+        _zpPrintCategoryStats("|cff33ff33--- Non-Player Kills (PvE) Stats ---|r", pveStreak, "pve")
+    end
+    ns.SendMessageToConsole("|cffaaaaaaTip: Use /zp stats [pvp|pve], /zp stats reset [pvp|pve], or /zp stats reset session [pvp|pve].|r")
 end
 
 ---- Functions to simplifying table usage
@@ -544,6 +614,32 @@ function ns.IsCurrentContentEnabled()
     return filters[category] == true
 end
 
+---- Kill type filter helpers
+function ns.IsKillTypeEnabled(category)
+    local settings = ns.GetSettings()
+    local filters = settings and settings.killTypeFilters
+    if type(filters) ~= "table" then
+        return true
+    end
+    if category == "pvp" then
+        return filters.players ~= false
+    end
+    return filters.nonPlayers ~= false
+end
+
+function ns.IsPetKillTrackingEnabled()
+    local settings = ns.GetSettings()
+    return settings == nil or settings.trackPetKills ~= false
+end
+
+function ns.GetDefaultCategoryForCurrentContent()
+    local content = ns.GetCurrentContentCategory()
+    if content == "battlegrounds" or content == "arenas" then
+        return "pvp"
+    end
+    return "pve"
+end
+
 function ns.IsPvpOnlyPresetActive()
     local settings = ns.GetSettings()
     local filters = settings and settings.contentFilters
@@ -605,7 +701,7 @@ function ns.SendUsageToConsole()
     ns.SendMessageToConsole("/zp test   'Test achievement display and audio playback'")
     ns.SendMessageToConsole("/zp move   'Toggle unlocking the achievement banner for dragging'")
     ns.SendMessageToConsole("/zp hud    'Toggle the mini streak HUD (also: /zp hud lock, /zp hud reset)'")
-    ns.SendMessageToConsole("/zp stats    'Show session stats and all-time personal records'")
+    ns.SendMessageToConsole("/zp stats    'Show PvP & PvE stats (also: /zp stats pvp|pve, /zp stats reset [pvp|pve])'")
     ns.SendMessageToConsole("/zp whatsnew 'Show What's New update information'")
     ns.SendMessageToConsole("/zp          'Show addon settings UI and usage'")
 end

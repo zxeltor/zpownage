@@ -4,42 +4,38 @@ local _, ns = ...
 
 -- Bump this version string only on major/feature releases that should trigger the popup.
 -- Bugfix or WoW-patch-only releases can leave this unchanged so users aren't nagged.
-ns.WHATS_NEW_VERSION = "3.0.0"
+ns.WHATS_NEW_VERSION = "3.1.0"
 
 local ZP_WHATS_NEW_DISPLAY_NAME = "ZPownage-Forever"
 local ZP_WHATS_NEW_WIDTH = 520
 local ZP_WHATS_NEW_HEIGHT = 460
 
-local ZP_WHATS_NEW_INTRO = "ZPownage-Forever has been updated to v" .. ns.WHATS_NEW_VERSION .. " with a major overhaul! Here's what's new:"
+local ZP_WHATS_NEW_INTRO = "ZPownage-Forever has been updated to v" .. ns.WHATS_NEW_VERSION .. "! Here's what's new:"
 
 local ZP_WHATS_NEW_HIGHLIGHTS = {
     {
-        title = "New Standalone Settings Window",
-        detail = "Type /zp anytime to open the new movable, tabbed Settings window with a live sound and banner previewer."
+        title = "Kill Type Filters (PvP & PvE)",
+        detail = "Independently toggle Player Kills (PvP) and Non-Player Kills (PvE) in the General settings tab to control which targets are tracked and announced."
     },
     {
-        title = "Account-Wide Settings",
-        detail = "Your preferences are now shared across all characters by default, with an optional per-character override in the General tab."
+        title = "Separate PvP & PvE Streaks and Stats",
+        detail = "Streaks, multi-kills, session stats, all-time records, \"NEW PVP BEST!\" / \"NEW PVE BEST!\" banners, and /reload streak persistence are now tracked independently for PvP and PvE."
     },
     {
-        title = "Animated & Draggable Banners",
-        detail = "Tier-colored pop-in animations, customizable font size and duration, draggable banner positioning (/zp move), and an audio channel selector (Master, SFX, Dialog, Ambience)."
+        title = "PvP & PvE Stats Tabs & Slash Commands",
+        detail = "Switch between Player (PvP) and Non-Player (PvE) in the Stats tab with per-category reset/chat actions, or use /zp stats [pvp|pve]."
     },
     {
-        title = "Optional Mini Streak HUD",
-        detail = "Track your current kill streak, personal best, and multi-kill countdown timer with a compact movable HUD (/zp hud)."
+        title = "Boss Kill Announcements",
+        detail = "Celebrate dungeon and raid boss victories with a \"BOSS SLAIN!\" banner (showing the boss name), Unreal Tournament & Duke Nukem audio, an Event Announcements toggle, and Display tab preview."
     },
     {
-        title = "Personal Records & Session Stats",
-        detail = "Track all-time and session stats (/zp stats) and celebrate new records with a \"NEW PERSONAL BEST!\" banner."
+        title = "Optional Pet Killing Blow Tracking",
+        detail = "Enable \"Credit pet killing blows\" in Kill & Streak Tracking to credit pet killing blows for classes like Hunter and Warlock."
     },
     {
-        title = "Granular Content & Event Filters",
-        detail = "Independently toggle Battlegrounds, Arenas, Dungeons/Delves, Raids, and Open World, plus mute individual announcement types."
-    },
-    {
-        title = "Kill Tracking Controls & Bug Fixes",
-        detail = "Configurable multi-kill window (2s-8s), optional zone-change streak persistence, plus fixes for multi-kill counts, Ultra/Monster tier order, and banner layering."
+        title = "Mini Streak HUD Upgrades",
+        detail = "The Mini Streak HUD now shows a PvP or PvE category prefix and supports right-clicking (when unlocked) to open Settings."
     }
 }
 

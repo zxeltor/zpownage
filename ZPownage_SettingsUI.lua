@@ -430,9 +430,11 @@ end
 
 local function _zpBuildGeneralTab(layout, callbacks)
     local contentFilterCheckboxes = {}
+    local killTypeFilterCheckboxes = {}
     local eventToggleCheckboxes = {}
     local multiKillWindowSlider = nil
     local resetOnZoneChangeCheckbox = nil
+    local trackPetKillsCheckbox = nil
     local bragEmoteCheckbox = nil
     local useCharCheckbox = nil
     local profileStatusText = nil
@@ -507,6 +509,44 @@ local function _zpBuildGeneralTab(layout, callbacks)
                 end
             }
         })
+    end)
+
+    layout:AddSection("Kill Type Filters", function(sec)
+        sec:AddText(
+            "Choose which target types are tracked and announced (PvP and PvE streaks & stats are tracked separately):",
+            "GameFontHighlightSmall",
+            0.72, 0.72, 0.76,
+            6
+        )
+
+        local killFilters = ns.GetSettings().killTypeFilters or {}
+        local gridItems = {}
+        for _, def in ipairs(ns.KILL_TYPE_FILTER_DEFINITIONS) do
+            table.insert(gridItems, {
+                key = def.key,
+                name = "_zp_checkKillType_" .. def.key,
+                label = def.label,
+                checked = killFilters[def.key] ~= false,
+                onClick = function(_, isChecked)
+                    local currentFilters = ns.GetSettings().killTypeFilters
+                    if type(currentFilters) == "table" then
+                        currentFilters[def.key] = isChecked and true or false
+                    end
+                    if callbacks.onKillTypeFiltersChanged then
+                        callbacks.onKillTypeFiltersChanged()
+                    end
+                end
+            })
+        end
+
+        killTypeFilterCheckboxes = sec:AddCheckboxGrid(gridItems, 2)
+
+        sec:AddText(
+            "Note: Boss Kills in Event Announcements fire on boss encounter victories independently of Non-Player Kills.",
+            "GameFontHighlightSmall",
+            0.72, 0.72, 0.76,
+            4
+        )
     end)
 
     layout:AddSection("Event Announcements", function(sec)
@@ -588,6 +628,15 @@ local function _zpBuildGeneralTab(layout, callbacks)
             ns.GetSettings().resetStreakOnZoneChange,
             function(_, isChecked)
                 ns.GetSettings().resetStreakOnZoneChange = isChecked and true or false
+            end
+        )
+
+        trackPetKillsCheckbox = sec:AddCheckbox(
+            "_zp_myCheckButtonTrackPetKills",
+            "Credit pet killing blows (Hunter, Warlock, etc.)",
+            ns.GetSettings().trackPetKills ~= false,
+            function(_, isChecked)
+                ns.GetSettings().trackPetKills = isChecked and true or false
             end
         )
     end)
@@ -704,12 +753,19 @@ local function _zpBuildGeneralTab(layout, callbacks)
     local function refreshGeneralTab()
         local settings = ns.GetSettings()
         local filters = settings.contentFilters or {}
+        local killFilters = settings.killTypeFilters or {}
         local toggles = settings.eventToggles or {}
         local isPerChar = ns.IsUsingCharacterSettings()
         for _, def in ipairs(ns.CONTENT_FILTER_DEFINITIONS) do
             local cb = contentFilterCheckboxes[def.key]
             if cb then
                 cb:SetChecked(filters[def.key] == true)
+            end
+        end
+        for _, def in ipairs(ns.KILL_TYPE_FILTER_DEFINITIONS) do
+            local cb = killTypeFilterCheckboxes[def.key]
+            if cb then
+                cb:SetChecked(killFilters[def.key] ~= false)
             end
         end
         for _, def in ipairs(ns.EVENT_TOGGLE_DEFINITIONS) do
@@ -724,6 +780,9 @@ local function _zpBuildGeneralTab(layout, callbacks)
         end
         if resetOnZoneChangeCheckbox then
             resetOnZoneChangeCheckbox:SetChecked(settings.resetStreakOnZoneChange ~= false)
+        end
+        if trackPetKillsCheckbox then
+            trackPetKillsCheckbox:SetChecked(settings.trackPetKills ~= false)
         end
         if bragEmoteCheckbox then
             bragEmoteCheckbox:SetChecked(settings.bragEmote and true or false)
@@ -1040,7 +1099,7 @@ local function _zpBuildDisplayTab(layout, callbacks)
                         width = 90,
                         onClick = function()
                             if callbacks.addAchievement and selectedPreview then
-                                callbacks.addAchievement(selectedPreview.value, selectedPreview.killCount)
+                                callbacks.addAchievement(selectedPreview.value, selectedPreview.killCount, selectedPreview.subtext)
                             end
                         end
                     },
@@ -1064,7 +1123,7 @@ local function _zpBuildDisplayTab(layout, callbacks)
                                 previewDropdown:SyncSelection()
                             end
                             if callbacks.addAchievement then
-                                callbacks.addAchievement(selectedPreview.value, selectedPreview.killCount)
+                                callbacks.addAchievement(selectedPreview.value, selectedPreview.killCount, selectedPreview.subtext)
                             end
                         end
                     }
@@ -1096,7 +1155,14 @@ local function _zpBuildDisplayTab(layout, callbacks)
 end
 
 local function _zpBuildStatsTab(layout, callbacks)
+    local selectedCategory = (callbacks.getDisplayCategory and callbacks.getDisplayCategory())
+        or (ns.GetDefaultCategoryForCurrentContent and ns.GetDefaultCategoryForCurrentContent())
+        or "pve"
+    local categoryButtons = {}
+    local currentStreakLabel = nil
     local currentStreakValue = nil
+    local resetSessionBtn = nil
+    local resetAllTimeBtn = nil
     local statRows = {}
 
     local statDefinitions = {
@@ -1108,17 +1174,85 @@ local function _zpBuildStatsTab(layout, callbacks)
         { key = "totalDeaths",      label = "Deaths" }
     }
 
+    local function updateCategoryToggleStyles()
+        for catKey, btn in pairs(categoryButtons) do
+            local isActive = (catKey == selectedCategory)
+            if isActive then
+                if catKey == "pvp" then
+                    btn:SetBackdropColor(0.14, 0.22, 0.34, 0.95)
+                    btn:SetBackdropBorderColor(0.33, 0.73, 1.00, 0.95)
+                else
+                    btn:SetBackdropColor(0.16, 0.26, 0.16, 0.95)
+                    btn:SetBackdropBorderColor(0.25, 0.85, 0.25, 0.95)
+                end
+                btn.Label:SetTextColor(1.00, 1.00, 1.00, 1)
+            else
+                btn:SetBackdropColor(0.10, 0.10, 0.13, 0.85)
+                btn:SetBackdropBorderColor(0.30, 0.30, 0.36, 0.85)
+                btn.Label:SetTextColor(0.72, 0.72, 0.76, 1)
+            end
+        end
+    end
+
+    -- Category selector bar: [ Player (PvP) ] [ Non-Player (PvE) ]
+    do
+        local selectorBar = CreateFrame("Frame", nil, layout.parent)
+        selectorBar:SetPoint("TOPLEFT", layout.parent, "TOPLEFT", layout.padX, layout.cursorY)
+        selectorBar:SetSize(layout:GetInnerWidth(), 30)
+
+        local categories = {
+            { key = "pvp", label = "Player (PvP)" },
+            { key = "pve", label = "Non-Player (PvE)" }
+        }
+        local btnWidth = 150
+        local btnGap = 8
+
+        for idx, spec in ipairs(categories) do
+            local btn = CreateFrame("Button", "_zp_statsCategoryBtn_" .. spec.key, selectorBar, "BackdropTemplate")
+            btn:SetSize(btnWidth, 26)
+            btn:SetPoint("TOPLEFT", selectorBar, "TOPLEFT", (idx - 1) * (btnWidth + btnGap), 0)
+            btn:SetBackdrop(TAB_BACKDROP)
+
+            btn.Label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            btn.Label:SetPoint("CENTER", 0, 0)
+            btn.Label:SetText(spec.label)
+
+            btn:SetScript("OnClick", function()
+                selectedCategory = spec.key
+                updateCategoryToggleStyles()
+                ns.RefreshStatsUI()
+            end)
+            btn:SetScript("OnEnter", function(self)
+                if selectedCategory ~= spec.key then
+                    self:SetBackdropBorderColor(0.55, 0.55, 0.62, 0.95)
+                    self.Label:SetTextColor(0.95, 0.95, 0.98, 1)
+                end
+            end)
+            btn:SetScript("OnLeave", function(self)
+                if selectedCategory ~= spec.key then
+                    self:SetBackdropBorderColor(0.30, 0.30, 0.36, 0.85)
+                    self.Label:SetTextColor(0.72, 0.72, 0.76, 1)
+                end
+            end)
+
+            categoryButtons[spec.key] = btn
+        end
+
+        layout.cursorY = layout.cursorY - 34
+        updateCategoryToggleStyles()
+    end
+
     layout:AddSection("Current Life", function(sec)
         local row = CreateFrame("Frame", nil, sec.parent)
         row:SetPoint("TOPLEFT", sec.parent, "TOPLEFT", sec.padX, sec.cursorY)
         row:SetSize(sec:GetInnerWidth(), 22)
 
-        local lbl = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        lbl:SetPoint("LEFT", row, "LEFT", 0, 0)
-        lbl:SetText("Current Kill Streak:")
+        currentStreakLabel = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        currentStreakLabel:SetPoint("LEFT", row, "LEFT", 0, 0)
+        currentStreakLabel:SetText("Current Kill Streak:")
 
         currentStreakValue = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        currentStreakValue:SetPoint("LEFT", lbl, "RIGHT", 10, 0)
+        currentStreakValue:SetPoint("LEFT", currentStreakLabel, "RIGHT", 10, 0)
         currentStreakValue:SetTextColor(0.20, 1.00, 0.20, 1)
         currentStreakValue:SetText("0")
 
@@ -1183,55 +1317,74 @@ local function _zpBuildStatsTab(layout, callbacks)
 
         sec:AddSpacer(10)
 
-        sec:AddButtonRow({
+        local statsButtons = sec:AddButtonRow({
             {
                 name = "_zp_myButtonStatsChat",
                 text = "Print to Chat",
                 width = 115,
                 onClick = function()
                     if callbacks.showStatsInChat then
-                        callbacks.showStatsInChat()
+                        callbacks.showStatsInChat(selectedCategory)
                     else
-                        ns.PrintStatsToConsole(0)
+                        ns.PrintStatsToConsole(0, 0, selectedCategory)
                     end
                 end
             },
             {
                 name = "_zp_myButtonResetSessionStats",
-                text = "Reset Session",
-                width = 115,
+                text = "Reset Session (PvE)",
+                width = 145,
                 onClick = function()
                     if callbacks.resetSessionStats then
-                        callbacks.resetSessionStats()
+                        callbacks.resetSessionStats(selectedCategory)
                     else
-                        ns.ResetSessionStats()
+                        ns.ResetSessionStats(selectedCategory)
                     end
                     ns.RefreshStatsUI()
                 end
             },
             {
                 name = "_zp_myButtonResetAllTimeStats",
-                text = "Reset All-Time",
-                width = 120,
+                text = "Reset All-Time (PvE)",
+                width = 150,
                 onClick = function()
                     if callbacks.resetAllTimeStats then
-                        callbacks.resetAllTimeStats()
+                        callbacks.resetAllTimeStats(selectedCategory)
                     else
-                        ns.ResetAllTimeStats()
+                        ns.ResetAllTimeStats(selectedCategory)
                     end
                     ns.RefreshStatsUI()
                 end
             }
         })
+        resetSessionBtn = statsButtons[2]
+        resetAllTimeBtn = statsButtons[3]
     end)
 
     _zp_statsRefreshFn = function()
-        local session = ns.GetSessionStats()
-        local allTime = ns.GetAllTimeStats()
-        local streak = callbacks.getCurrentStreak and callbacks.getCurrentStreak() or 0
+        local session = ns.GetSessionStats(selectedCategory)
+        local allTime = ns.GetAllTimeStats(selectedCategory)
+        local streak = callbacks.getCurrentStreak and callbacks.getCurrentStreak(selectedCategory) or 0
+        local shortTag = (selectedCategory == "pvp") and "PvP" or "PvE"
 
+        updateCategoryToggleStyles()
+
+        if currentStreakLabel then
+            currentStreakLabel:SetText("Current " .. shortTag .. " Kill Streak:")
+        end
         if currentStreakValue then
             currentStreakValue:SetText(tostring(streak))
+            if selectedCategory == "pvp" then
+                currentStreakValue:SetTextColor(0.33, 0.73, 1.00, 1)
+            else
+                currentStreakValue:SetTextColor(0.20, 1.00, 0.20, 1)
+            end
+        end
+        if resetSessionBtn then
+            resetSessionBtn:SetText("Reset Session (" .. shortTag .. ")")
+        end
+        if resetAllTimeBtn then
+            resetAllTimeBtn:SetText("Reset All-Time (" .. shortTag .. ")")
         end
 
         for _, def in ipairs(statDefinitions) do
@@ -1254,9 +1407,9 @@ local function _zpBuildInfoTab(layout)
         { "/zp hud",                 "Toggle the compact mini streak HUD pill on or off." },
         { "/zp hud lock",            "Lock or unlock the mini streak HUD position." },
         { "/zp hud reset",           "Reset the mini streak HUD back to its default position." },
-        { "/zp stats",               "Print session stats and all-time records to chat." },
-        { "/zp stats reset",         "Clear all-time personal records." },
-        { "/zp stats reset session", "Clear stats for the current session." }
+        { "/zp stats [pvp|pve]",          "Print PvP and/or PvE stats to chat." },
+        { "/zp stats reset [pvp|pve]",    "Clear all-time personal records." },
+        { "/zp stats reset session ...",  "Clear session stats (optional: pvp or pve)." }
     }
 
     layout:AddSection("Slash Commands", function(sec)
