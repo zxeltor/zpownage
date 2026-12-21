@@ -12,7 +12,7 @@ ns.achievementQueue = {}
 ns.ACHIEVEMENT_TYPE = {
     DEAD = 1, DOMINATING = 2, DOUBLE = 3, FIRSTBLOOD = 4, GODLIKE = 5, HOLYSHIT = 6, KILLSPREE = 7, LUDICROUS = 8,
     MEGA = 9, MONSTER = 10, MULTI = 11, PREP4BATTLE = 12, RAMPAGE = 13, ULTRA = 14, UNSTOPPABLE = 15,
-    WICKED = 16
+    WICKED = 16, BOSSKILL = 17
 }
 
 -- Supported WoW sound channels for PlaySoundFile
@@ -36,13 +36,26 @@ ns.DEFAULT_CONTENT_FILTERS = {
     openWorld = false
 }
 
+-- Kill type filter definitions (order used for UI rendering)
+ns.KILL_TYPE_FILTER_DEFINITIONS = {
+    { key = "players",    label = "Player Kills (PvP)" },
+    { key = "nonPlayers", label = "Non-Player Kills (PvE)" }
+}
+
+-- Default kill type filters (both PvP and PvE kills tracked by default)
+ns.DEFAULT_KILL_TYPE_FILTERS = {
+    players = true,
+    nonPlayers = true
+}
+
 -- Per-event announcement toggle definitions (order used for UI rendering)
 ns.EVENT_TOGGLE_DEFINITIONS = {
     { key = "firstBlood",       label = "First Blood" },
     { key = "multiKills",       label = "Multi-Kills" },
     { key = "killingSprees",    label = "Killing Sprees" },
     { key = "death",            label = "Player Death (POWNED!)" },
-    { key = "prepareForBattle", label = "Prepare for Battle (BG)" }
+    { key = "prepareForBattle", label = "Prepare for Battle (BG)" },
+    { key = "bossKills",        label = "Boss Kills" }
 }
 
 -- Default per-event toggles (all announcement categories enabled by default)
@@ -51,7 +64,8 @@ ns.DEFAULT_EVENT_TOGGLES = {
     multiKills = true,
     killingSprees = true,
     death = true,
-    prepareForBattle = true
+    prepareForBattle = true,
+    bossKills = true
 }
 
 -- Maps each achievement type to its per-event toggle category key
@@ -71,7 +85,8 @@ ns.ACHIEVEMENT_EVENT_CATEGORY = {
     [ns.ACHIEVEMENT_TYPE.UNSTOPPABLE] = "killingSprees",
     [ns.ACHIEVEMENT_TYPE.GODLIKE]     = "killingSprees",
     [ns.ACHIEVEMENT_TYPE.WICKED]      = "killingSprees",
-    [ns.ACHIEVEMENT_TYPE.DEAD]        = "death"
+    [ns.ACHIEVEMENT_TYPE.DEAD]        = "death",
+    [ns.ACHIEVEMENT_TYPE.BOSSKILL]    = "bossKills"
 }
 
 -- Default banner appearance and position settings
@@ -102,7 +117,8 @@ ns.DEFAULT_HUD_SETTINGS = {
 -- Default kill tracking and streak behavior settings
 ns.DEFAULT_TRACKING_SETTINGS = {
     multiKillWindow = 4.0,
-    resetStreakOnZoneChange = true
+    resetStreakOnZoneChange = true,
+    trackPetKills = true
 }
 
 -- Default stats structure (used for both SavedVariables all-time records and runtime session stats)
@@ -116,7 +132,17 @@ ns.DEFAULT_STATS = {
 }
 
 -- Runtime per-session stats (persists across zone changes, resets on login/reload or manual reset)
+-- ns.sessionStats tracks Non-Player (PvE) stats; ns.pvpSessionStats tracks Player (PvP) stats.
 ns.sessionStats = {
+    highestSpree = 0,
+    highestMultiKill = 0,
+    totalKills = 0,
+    totalFirstBloods = 0,
+    totalGodlikes = 0,
+    totalDeaths = 0
+}
+
+ns.pvpSessionStats = {
     highestSpree = 0,
     highestMultiKill = 0,
     totalKills = 0,
@@ -142,11 +168,13 @@ ns.achievementColors = {
     [ns.ACHIEVEMENT_TYPE.UNSTOPPABLE] = { r = 1.00, g = 0.45, b = 0.00 }, -- Vivid Orange
     [ns.ACHIEVEMENT_TYPE.GODLIKE]     = { r = 1.00, g = 0.22, b = 0.05 }, -- Orange-Red
     [ns.ACHIEVEMENT_TYPE.WICKED]      = { r = 1.00, g = 0.10, b = 0.35 }, -- Blazing Crimson
-    [ns.ACHIEVEMENT_TYPE.DEAD]        = { r = 0.85, g = 0.08, b = 0.12 }  -- Crimson
+    [ns.ACHIEVEMENT_TYPE.DEAD]        = { r = 0.85, g = 0.08, b = 0.12 }, -- Crimson
+    [ns.ACHIEVEMENT_TYPE.BOSSKILL]    = { r = 0.78, g = 0.35, b = 1.00 }  -- Epic Purple
 }
 
 -- A table of text strings to display for player achievements.
 ns.achievementDisplayText = {
+    [ns.ACHIEVEMENT_TYPE.BOSSKILL] = "BOSS SLAIN!",
     [ns.ACHIEVEMENT_TYPE.DEAD] = "YOU'VE BEEN POWNED!",
     [ns.ACHIEVEMENT_TYPE.DOMINATING] = "DOMINATING!",
     [ns.ACHIEVEMENT_TYPE.DOUBLE] = "DOUBLE KILL!",
@@ -185,5 +213,6 @@ ns.PREVIEW_ACHIEVEMENT_OPTIONS = {
     { label = "Special Events",              isTitle = true },
     { value = ns.ACHIEVEMENT_TYPE.FIRSTBLOOD,  label = "First Blood" },
     { value = ns.ACHIEVEMENT_TYPE.PREP4BATTLE, label = "Prepare for Battle (BG)" },
+    { value = ns.ACHIEVEMENT_TYPE.BOSSKILL,    label = "Boss Kill", subtext = "Boss Defeated" },
     { value = ns.ACHIEVEMENT_TYPE.DEAD,        label = "You've Been Powned (Death)" }
 }

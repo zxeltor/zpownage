@@ -133,6 +133,7 @@ ns.RegisterSoundPack({
     description = "Classic Unreal Tournament announcer callouts.",
     baseFolder = "",
     sounds = {
+        [ns.ACHIEVEMENT_TYPE.BOSSKILL]    = "flawlessvictory.mp3",
         [ns.ACHIEVEMENT_TYPE.DEAD]        = "pacmandies.mp3",
         [ns.ACHIEVEMENT_TYPE.DOMINATING]  = "dominating.mp3",
         [ns.ACHIEVEMENT_TYPE.DOUBLE]      = "doublekill.mp3",
@@ -159,6 +160,7 @@ ns.RegisterSoundPack({
     baseFolder = "Duke\\",
     fallbackPack = "ut",
     sounds = {
+        [ns.ACHIEVEMENT_TYPE.BOSSKILL]    = "DamnImGood.mp3",
         [ns.ACHIEVEMENT_TYPE.DEAD]        = "DukeDeath.mp3",
         [ns.ACHIEVEMENT_TYPE.DOMINATING]  = "ThatsWhatICallReducingHeadCount.mp3",
         [ns.ACHIEVEMENT_TYPE.DOUBLE]      = "DoubleYourPleasure.mp3",

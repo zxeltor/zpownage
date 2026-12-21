@@ -354,6 +354,7 @@ function ns.CreateStreakHudFrame()
     local isHovered = false
     local currentStreakValue = 0
     local bestSpreeValue = 0
+    local currentCategory = nil
     local timerEndTime = 0
     local timerDuration = 0
 
@@ -367,23 +368,35 @@ function ns.CreateStreakHudFrame()
         end
     end
 
-    local function updateDisplay(streak, best)
+    local function updateDisplay(streak, best, category)
         if streak ~= nil then
             currentStreakValue = math.max(0, math.floor(tonumber(streak) or 0))
         end
         if best ~= nil then
             bestSpreeValue = math.max(0, math.floor(tonumber(best) or 0))
         end
+        if category ~= nil then
+            currentCategory = category
+        end
+
+        local prefix
+        if currentCategory == "pvp" then
+            prefix = "|cff55bbffPvP|r |cffaaaaaaStreak:|r "
+        elseif currentCategory == "pve" then
+            prefix = "|cff66dd66PvE|r |cffaaaaaaStreak:|r "
+        else
+            prefix = "|cffaaaaaaStreak:|r "
+        end
 
         local streakColor = _zpGetStreakColorHex(currentStreakValue)
         text:SetText(
-            "|cffaaaaaaStreak:|r " .. streakColor .. currentStreakValue .. "|r" ..
+            prefix .. streakColor .. currentStreakValue .. "|r" ..
             "  |cff555566" .. "||" .. "|r  " ..
             "|cffaaaaaaBest:|r |cffffd700" .. bestSpreeValue .. "|r"
         )
 
         local stringWidth = text:GetStringWidth() or 0
-        frame:SetWidth(math.max(200, math.ceil(stringWidth) + 42))
+        frame:SetWidth(math.max(210, math.ceil(stringWidth) + 42))
     end
 
     local function clearMultiKillTimer()
@@ -510,6 +523,16 @@ function ns.CreateStreakHudFrame()
         end
     end)
 
+    frame:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then
+            if ns.ToggleSettingsWindow then
+                ns.ToggleSettingsWindow()
+            elseif Settings and Settings.OpenToCategory then
+                Settings.OpenToCategory(ns.settingsPanelID)
+            end
+        end
+    end)
+
     frame:SetScript("OnEnter", function(self)
         if isLocked then return end
         isHovered = true
@@ -517,7 +540,7 @@ function ns.CreateStreakHudFrame()
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine("ZPownage Streak HUD", 0.20, 1.00, 0.20)
-            GameTooltip:AddLine("Drag to move. Lock in Display settings or /zp hud lock.", 0.85, 0.85, 0.88, true)
+            GameTooltip:AddLine("Left-drag to move. Right-click to open settings. Lock in Display settings or /zp hud lock.", 0.85, 0.85, 0.88, true)
             GameTooltip:Show()
         end
     end)
