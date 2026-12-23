@@ -1,5 +1,8 @@
 #### ZPownage Versions
 
+#### v3.1.2
+* Maintenance release to test the new automated multi-platform packaging and publishing pipeline (CurseForge, Wago Addons, WoWInterface, and GitHub Releases).
+
 #### v3.1.1
 * Fixed **Reset Session (PvP / PvE)** in the Stats tab and `/zp stats reset session [pvp|pve]` not clearing the active kill streak (Current Life & Mini Streak HUD), which previously caused the next kill to carry the old streak into the new session's Highest Killing Spree.
 * Moved Retail and Forever into the same package. The code was basically the same between the two packages. When I started down the road of supporting Forever, I assumed there would be differences in the WoW API.
