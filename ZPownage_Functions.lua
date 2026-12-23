@@ -448,14 +448,14 @@ end
 function ns.ResetSessionStats(category)
     if category == "pvp" then
         _zpClearStatsTable(ns.GetSessionStats("pvp"))
-        ns.SendMessageToConsole("Player (PvP) session stats have been reset.")
+        ns.SendMessageToConsole("Player (PvP) session stats and current streak have been reset.")
     elseif category == "pve" then
         _zpClearStatsTable(ns.GetSessionStats("pve"))
-        ns.SendMessageToConsole("Non-Player (PvE) session stats have been reset.")
+        ns.SendMessageToConsole("Non-Player (PvE) session stats and current streak have been reset.")
     else
         _zpClearStatsTable(ns.GetSessionStats("pvp"))
         _zpClearStatsTable(ns.GetSessionStats("pve"))
-        ns.SendMessageToConsole("All session stats (PvP & PvE) have been reset.")
+        ns.SendMessageToConsole("All session stats and current streaks (PvP & PvE) have been reset.")
     end
 end
 

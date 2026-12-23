@@ -1,8 +1,8 @@
-## Interface: 120001
+## Interface: 120001, 16001
 ## Title: ZPownage
 ## Notes: Announce and display party multi-kill and killing spree achievements. Based on Unreal Tournament rules (a few) and announcer sounds.
 ## Author: Todd Taylor
-## Version: 3.1.0
+## Version: 3.1.1
 ## IconTexture: Interface\AddOns\ZPownage\Media\ZPownage_Icon.tga
 ## URL: www.github.com/zxeltor/zpownage
 

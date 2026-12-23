@@ -1,5 +1,5 @@
 # ZPownage [![GitHub release (latest by date)](https://img.shields.io/github/v/release/zxeltor/zpownage)](https://github.com/zxeltor/zpownage/releases/latest)
-A World of Warcraft addon which tracks party kills and awards the player with Unreal Tournament style achievements.
+A World of Warcraft (Retail & Forever) addon which tracks party kills and awards the player with Unreal Tournament style achievements.
 
 ![ZPownageLogo](/Screenshots/BoomkinDance_400x400.png?v17-10-2021)
 
@@ -114,7 +114,7 @@ Both `/zp` and `/zpownage` are supported:
 * `/zp hud reset` - Reset the Mini Streak HUD back to its default position.
 * `/zp stats [pvp|pve]` - Print PvP and/or PvE session stats and all-time personal records to chat.
 * `/zp stats reset [pvp|pve]` - Clear all-time personal records (both categories if omitted).
-* `/zp stats reset session [pvp|pve]` - Clear stats for the current session (both categories if omitted).
+* `/zp stats reset session [pvp|pve]` - Clear stats and current streak for the current session (both categories if omitted).
 * `/zp whatsnew` - Show the "What's New" feature release popup.
 * `/zp debug` - Toggle debug logging in chat.
 
@@ -123,7 +123,7 @@ Both `/zp` and `/zpownage` are supported:
 ZPownage has been uploaded to the following repositories:
 * CurseForge: https://www.curseforge.com/wow/addons/zpownage/files
 ### Manual Install
-If you download the AddOn directly from a repository, unzip the downloaded archive and place the folder `ZPownage` and its contents inside your World of Warcraft AddOns folder. You'll need to restart World of Warcraft to see the addon.
+If you download the AddOn directly from a repository, unzip the downloaded archive and place the folder `ZPownage` and its contents inside your World of Warcraft AddOns folder (`_retail_\Interface\AddOns` for Retail or `_forever_\Interface\AddOns` for Forever). You'll need to restart World of Warcraft to see the addon.
 ### AddOn Managers
 In theory, any AddOn manager that pulls AddOns from CurseForge or MOD DB should work.
 * Overwolf / CurseForge App: https://download.curseforge.com/

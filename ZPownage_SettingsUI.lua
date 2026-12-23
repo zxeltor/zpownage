@@ -1409,7 +1409,7 @@ local function _zpBuildInfoTab(layout)
         { "/zp hud reset",           "Reset the mini streak HUD back to its default position." },
         { "/zp stats [pvp|pve]",          "Print PvP and/or PvE stats to chat." },
         { "/zp stats reset [pvp|pve]",    "Clear all-time personal records." },
-        { "/zp stats reset session ...",  "Clear session stats (optional: pvp or pve)." }
+        { "/zp stats reset session ...",  "Clear session stats & current streak (optional: pvp or pve)." }
     }
 
     layout:AddSection("Slash Commands", function(sec)

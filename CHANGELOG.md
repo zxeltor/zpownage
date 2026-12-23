@@ -1,5 +1,9 @@
 #### ZPownage Versions
 
+#### v3.1.1
+* Fixed **Reset Session (PvP / PvE)** in the Stats tab and `/zp stats reset session [pvp|pve]` not clearing the active kill streak (Current Life & Mini Streak HUD), which previously caused the next kill to carry the old streak into the new session's Highest Killing Spree.
+* Moved Retail and Forever into the same package. The code was basically the same between the two packages. When I started down the road of supporting Forever, I assumed there would be differences in the WoW API.
+
 #### v3.1.0
 * Added **Kill Type Filters** (`Player Kills (PvP)` and `Non-Player Kills (PvE)`) in the General settings tab to independently control which target types are tracked and announced.
 * Separated **PvP and PvE tracking & stats**: streaks, multi-kills, session stats, all-time personal records, `"NEW PVP BEST!"` / `"NEW PVE BEST!"` banner callouts, and `/reload` streak persistence are now tracked independently for Player (PvP) and Non-Player (PvE) kills.

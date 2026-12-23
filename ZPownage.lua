@@ -135,7 +135,7 @@ local function _zpCancelMultiKillTimer(category)
 end
 
 -- A function to Reset player kill stats. Called when a player enters a new world zone/instance, or when a player dies.
-local function _zpResetPlayer(category)
+local function _zpResetPlayer(category, silent)
     _zp_playerGUID = UnitGUID("player")
 
     local categoriesToReset = (category == "pvp" or category == "pve") and { category } or { "pvp", "pve" }
@@ -157,7 +157,9 @@ local function _zpResetPlayer(category)
         _zp_hud.clearMultiKillTimer()
     end
     _zpRefreshHud()
-    ns.SendMessageToConsole("Kills have been set to zero")
+    if not silent then
+        ns.SendMessageToConsole("Kills have been set to zero")
+    end
     if ns.RefreshStatsUI then
         ns.RefreshStatsUI()
     end
@@ -782,6 +784,7 @@ local function _zpSetFrameEventScript()
                 end,
                 resetSessionStats = function(category)
                     ns.ResetSessionStats(category)
+                    _zpResetPlayer(category, true)
                 end,
                 onKillTypeFiltersChanged = function()
                     _zpRefreshHud()
@@ -937,9 +940,7 @@ SlashCmdList["ZPOWNAGE"] = function(msg)
     elseif cmd == "stats reset session" or cmd == "stats reset session pvp" or cmd == "stats reset session pve" then
         local cat = cmd:match("^stats reset session (%a+)$")
         ns.ResetSessionStats(cat)
-        if ns.RefreshStatsUI then
-            ns.RefreshStatsUI()
-        end
+        _zpResetPlayer(cat, true)
     elseif cmd == "whatsnew" then
         if ns.ShowWhatsNewPopup then
             ns.ShowWhatsNewPopup()
