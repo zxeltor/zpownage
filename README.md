@@ -120,10 +120,18 @@ Both `/zp` and `/zpownage` are supported:
 
 ## Download and Installation
 ### Repositories
-ZPownage has been uploaded to the following repositories:
-* CurseForge: https://www.curseforge.com/wow/addons/zpownage/files
-### Manual Install
-If you download the AddOn directly from a repository, unzip the downloaded archive and place the folder `ZPownage` and its contents inside your World of Warcraft AddOns folder (`_retail_\Interface\AddOns` for Retail or `_forever_\Interface\AddOns` for Forever). You'll need to restart World of Warcraft to see the addon.
+ZPownage is automatically published to the following repositories:
+* **CurseForge:** https://www.curseforge.com/wow/addons/zpownage
+* **Wago Addons:** https://addons.wago.io/addons/zpownage
+* **WoWInterface:** https://www.wowinterface.com/downloads/info26297-ZPownage.html
+* **GitHub Releases:** https://github.com/zxeltor/zpownage/releases/latest
+
 ### AddOn Managers
-In theory, any AddOn manager that pulls AddOns from CurseForge or MOD DB should work.
-* Overwolf / CurseForge App: https://download.curseforge.com/
+Any AddOn manager that supports CurseForge, Wago Addons, WoWInterface, or GitHub Releases (`release.json`) can install and update ZPownage automatically:
+* **CurseForge App** (Standalone & Overwolf): https://www.curseforge.com/download/app
+* **WowUp** (supports Wago, GitHub Releases, WoWInterface, and CurseForge): https://wowup.io/
+* **Wago App:** https://addons.wago.io/app
+* **Minion** (WoWInterface): https://minion.mmoui.com/
+
+### Manual Install
+If you download the AddOn directly from a repository, unzip the downloaded archive and place the `ZPownage` folder and its contents inside your World of Warcraft AddOns folder (`_retail_\Interface\AddOns` for Retail or `_forever_\Interface\AddOns` for Forever). Restart World of Warcraft (or type `/reload` if you are already in-game and replacing an existing version) to load the addon.
