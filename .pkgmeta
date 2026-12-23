@@ -3,10 +3,9 @@ enable-nolib-creation: no
 
 ignore:
     - Screenshots
-    - Notes 
-
-move-folders:
-  zpownage/ZPownage: ZPownage
+    - Notes
+    - README.md
+    - .vscode
 
 license-output: LICENSE
 

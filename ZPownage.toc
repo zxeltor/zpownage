@@ -5,6 +5,9 @@
 ## Version: 3.1.1
 ## IconTexture: Interface\AddOns\ZPownage\Media\ZPownage_Icon.tga
 ## URL: www.github.com/zxeltor/zpownage
+## X-Curse-Project-ID: 535721
+## X-Wago-ID: aN08YPNj
+## X-WoWI-ID: 26297
 
 ## SavedVariables: ZPownage_AccountSettings
 ## SavedVariablesPerCharacter: ZPownage_table_playersettings
